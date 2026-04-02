@@ -1,6 +1,6 @@
 {
   "name": "interactive-3dfigure-rotation-and-translation-with-proyective-geometric-algebra",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,27 @@
     "preview": "vite preview"
   },
   "devDependencies": {
-    "vite": "^8.0.1"
+    "vite": "^8.0.1",
+    "vite-plugin-glsl": "^1.3.0"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
-    "tailwindcss": "^4.2.2"
-  }
+    "tailwindcss": "^4.2.2",
+    "three": "^0.174.0",
+    "ganja.js": "^1.0.0"
+  },
+  "main": "src/main.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "keywords": [
+    "PGA",
+    "Geometric Algebra",
+    "Three.js",
+    "Vite",
+    "Unillanos"
+  ],
+  "author": "Martin Pineda, David Beltran, Juanma",
+  "license": "ISC",
+  "description": "Proyecto de rotación y traslación 3D utilizando Álgebra Geométrica Proyectiva para la facultad de ingeniería de Unillanos."
 }
