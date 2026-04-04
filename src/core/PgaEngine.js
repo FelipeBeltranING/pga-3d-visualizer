@@ -1,6 +1,6 @@
 import Algebra from 'ganja.js';
 
-export const PGA = Algebra(3, 0, 1); 
+export const PGA = Algebra(3, 0, 1);
 
 // Calculo del Rotor (R)
 export const createRotor = (angle, line) => {

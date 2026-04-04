@@ -1,4 +1,4 @@
-// src/infrastructure/ui/DomManager.js
+//src/infrastructure/ui/DomManager.js
 export const DomManager = {
   render: () => {
     const app = document.querySelector('#app');
