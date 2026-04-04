@@ -1,6 +1,9 @@
-import '../style.css'
+import '../style.css';
+import { DomManager } from './infrastructure/ui/DomManager.js';
+import { AppController } from './application/AppController.js';
 
-document.querySelector('#app').innerHTML = `
-  <h1>Interactive 3D Figure</h1>
-`
+DomManager.render();
+
+const appController = new AppController();
+appController.init()
 
