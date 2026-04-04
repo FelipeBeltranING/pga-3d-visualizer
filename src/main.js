@@ -1,11 +1,11 @@
 import '../style.css';
 import { DomManager } from './infrastructure/ui/DomManager.js';
-import { SceneManager } from './infrastructure/render/SceneManager.js';
-import { ModelLoader } from './infrastructure/render/ModelLoader.js';
+import { AppController } from './application/AppController.js';
 
 DomManager.render();
 
-const scene = new SceneManager();
-const loader = new ModelLoader(scene.scene);
+const app = new AppController();
 
-loader.load('./assets/models/cube.glb');
+app.init();
+
+

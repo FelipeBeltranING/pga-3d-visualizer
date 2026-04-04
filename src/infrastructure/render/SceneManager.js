@@ -1,4 +1,3 @@
-// src/infrastructure/render/SceneManager.js
 import * as THREE from 'three';
 
 export class SceneManager {
@@ -11,13 +10,17 @@ export class SceneManager {
     }
 
     init() {
-        this.camera = new THREE.PerspectiveCamera(75, this.container.clientWidth / this.container.clientHeight, 0.1, 1000);
-        this.camera.position.set(0, 0, 5); 
+
+        const width = this.container.clientWidth || 800;
+        const height = this.container.clientHeight || 600;
+
+        this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+        this.camera.position.z = 5
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+        this.renderer.setSize(width, height);
         this.renderer.setPixelRatio(window.devicePixelRatio);
-        
+
         this.container.innerHTML = '';
         this.container.appendChild(this.renderer.domElement);
 
