@@ -19,5 +19,6 @@ export const computeMotor = (params) => {
     const { axis, angle, distance } = params;
     const R = createRotor(angle, AXES[axis]);
     const T = createTranslator(distance, DIRECTIONS[axis]);
-    return T * R;
+    const M = T * R;
+    return M.Normalized;
 };

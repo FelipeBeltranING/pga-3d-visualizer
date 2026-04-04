@@ -80,6 +80,6 @@ export const DomManager = {
                 </div>
             </section>
         </div>
-        `;
+       `;
   }
 };
