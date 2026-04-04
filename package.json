@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
+    "ganja.js": "^1.0.204",
     "tailwindcss": "^4.2.2",
-    "three": "^0.174.0",
-    "ganja.js": "^1.0.0"
+    "three": "^0.174.0"
   },
   "main": "src/main.js",
   "directories": {
