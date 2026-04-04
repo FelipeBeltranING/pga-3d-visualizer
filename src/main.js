@@ -6,9 +6,9 @@ import { AppController } from './application/AppController.js';
 
 const scene = new SceneManager();
 const ui = new Controls();
-const dom = new DomManager();
+const DomManager = new DomManager();
 
-const app = new AppController(scene, ui, dom);
+DomManager.render();
 
-app.init();
-dom.render();
+const appController = new AppController();
+appController.init()
