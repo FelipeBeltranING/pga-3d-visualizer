@@ -32,16 +32,34 @@ npm run preview # servir el build localmente
 ├── src/
 │   ├── main.js                    # Arranque: pinta la UI e inicia la app
 │   ├── application/
-│   │   └── AppController.js       # Orquesta escena, modelo y (luego) controles
+│   │   └── AppController.js       # Controles → motor (CPU) → GPU
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
-│   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich
+│   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
+│   │   │                          # empaquetado del motor para la GPU
 │   │   └── MotionLogic.js         # Ejes X/Y/Z y computeMotor()
 │   └── infrastructure/
-│       ├── render/                # Three.js: escena, cargador de modelos, shaders
-│       └── ui/                    # DOM: maquetación y controles
+│       ├── render/
+│       │   ├── SceneManager.js    # Escena, cámara orbital, luces, ejes y rejilla
+│       │   ├── ModelLoader.js     # Carga de modelos .glb
+│       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
+│       │   └── shaders/pgaMotor.glsl # Aplica el motor a vértices y normales en la GPU
+│       └── ui/
+│           ├── DomManager.js      # Maquetación de la página
+│           └── controls.js        # Panel: ejes, ángulo, distancia, animación, lectura de R/T/M
 └── tests/
-    └── pga.test.js                # Pruebas de rotación/traslación
+    └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
 ```
+
+## Cómo funciona
+
+1. **Controles** (`controls.js`): el usuario elige eje, ángulo y distancia.
+2. **CPU** (`MotionLogic.js` + ganja.js): se calcula el motor `M = T·R` una vez por cambio.
+   Solo 8 números: rotor `(s, e12, e13, e23)` y parte ideal `(e01, e02, e03, e0123)`.
+3. **GPU** (`pgaMotor.glsl`): el vertex shader recibe esos 8 números como dos `vec4` y aplica
+   el motor a cada vértice (rota y traslada) y a cada normal (solo rota).
+
+El cálculo del shader está replicado en JS (`motorToRigid`) y `npm test` lo compara con el
+producto sándwich `M X M̃` de ganja.js.
 
 ## Convenciones PGA
 
