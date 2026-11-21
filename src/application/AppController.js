@@ -3,6 +3,7 @@ import { ModelLoader } from '../infrastructure/render/ModelLoader.js';
 import { PgaMotorEffect } from '../infrastructure/render/PgaMotorEffect.js';
 import { MotionGuides } from '../infrastructure/render/MotionGuides.js';
 import { createControls, wrapDegrees } from '../infrastructure/ui/controls.js';
+import { FIGURES, COLORS, modelUrl } from './catalog.js';
 import { computeMotorParts, AXIS_VECTORS } from '../core/MotionLogic.js';
 import {
     applyMotor,
@@ -12,13 +13,12 @@ import {
     pointCoords,
 } from '../core/PgaEngine.js';
 
-// BASE_URL respeta la opción `base` de Vite (útil si se publica en una subruta, p. ej. GitHub Pages)
-const MODEL_URL = `${import.meta.env.BASE_URL}models/cube.glb`;
 const ANIMATION_SPEED_DEG = 45; // grados por segundo
 
 /**
  * Orquesta la aplicación:
  * controles (DOM) → MotionLogic (CPU, ganja.js calcula M) → PgaMotorEffect (GPU aplica M).
+ * También cambia la figura y el color que eligió el usuario.
  */
 export class AppController {
     constructor() {
@@ -28,26 +28,51 @@ export class AppController {
         this.controls = null;
         this.guides = null;
         this.model = null;
+        this.figureRequest = 0;
     }
 
     async init() {
         this.sceneManager = new SceneManager(document.getElementById('canvas-container'));
-        this.modelLoader = new ModelLoader(this.sceneManager.scene);
+        this.modelLoader = new ModelLoader();
         this.guides = new MotionGuides(this.sceneManager.scene);
 
         this.controls = createControls(document.getElementById('controls-container'), {
+            figures: FIGURES,
+            colors: COLORS,
             onChange: (state) => this.#updateMotor(state),
+            onFigureChange: (figureId) => this.#showFigure(figureId),
+            onColorChange: (colorId) => this.#applyColor(colorId),
         });
         this.#updateMotor(this.controls.getState());
 
         this.sceneManager.onUpdate((delta) => this.#animate(delta));
 
+        await this.#showFigure(this.controls.getState().figure);
+    }
+
+    /** Carga (o toma de la caché) la figura elegida y reemplaza a la actual. */
+    async #showFigure(figureId) {
+        const figure = FIGURES.find((f) => f.id === figureId) ?? FIGURES[0];
+        // Si el usuario cambia rápido de figura, solo se muestra la última que pidió
+        const request = ++this.figureRequest;
         try {
-            this.model = await this.modelLoader.load(MODEL_URL);
-            this.motorEffect.applyTo(this.model);
+            const model = await this.modelLoader.load(modelUrl(figure));
+            if (request !== this.figureRequest) return;
+
+            if (this.model) this.sceneManager.scene.remove(this.model);
+            this.motorEffect.applyTo(model);
+            this.model = model;
+            this.#applyColor(this.controls.getState().color);
+            this.sceneManager.scene.add(model);
         } catch (error) {
-            console.error('Error al cargar el modelo:', error);
+            console.error(`Error al cargar la figura "${figure.name}":`, error);
         }
+    }
+
+    #applyColor(colorId) {
+        if (!this.model) return;
+        const color = COLORS.find((c) => c.id === colorId) ?? COLORS[0];
+        ModelLoader.setColor(this.model, color.hex);
     }
 
     /** Recalcula el motor en la CPU y envía sus 8 coeficientes a la GPU. */
