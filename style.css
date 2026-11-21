@@ -2,7 +2,12 @@
 
 @layer base {
   body {
-    background: #171717;
+    /* Fondo de puntos, como papel cuadriculado, con un brillo suave arriba */
+    background-color: #171717;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
