@@ -30,10 +30,13 @@ const assertAxis = (axis) => {
  * @param {number} params.distance Distancia de traslación.
  * @param {'X'|'Y'|'Z'} [params.translationAxis] Eje de traslación (por defecto, el mismo de rotación).
  */
-export const computeMotor = ({ axis, angle = 0, distance = 0, translationAxis = axis }) => {
+export const computeMotor = (params) => computeMotorParts(params).M;
+
+/** Igual que computeMotor, pero devuelve también el rotor R y el traslador T (útil para mostrarlos). */
+export const computeMotorParts = ({ axis, angle = 0, distance = 0, translationAxis = axis }) => {
     assertAxis(axis);
     assertAxis(translationAxis);
     const R = createRotor(angle, AXES[axis]);
     const T = createTranslator(distance, DIRECTIONS[translationAxis]);
-    return PGA.Normalize(composeMotors(T, R));
+    return { R, T, M: PGA.Normalize(composeMotors(T, R)) };
 };

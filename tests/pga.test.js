@@ -8,6 +8,10 @@ import {
     createTranslator,
     applyMotor,
     serializeToUniforms,
+    composeMotors,
+    motorToRigid,
+    motorToUniforms,
+    rotateByQuaternion,
 } from '../src/core/PgaEngine.js';
 import { AXES, DIRECTIONS, computeMotor } from '../src/core/MotionLogic.js';
 
@@ -60,4 +64,33 @@ test('serializeToUniforms devuelve un Float32Array de 16 componentes', () => {
     const data = serializeToUniforms(computeMotor({ axis: 'X', angle: 1, distance: 1 }));
     assert.ok(data instanceof Float32Array);
     assert.equal(data.length, 16);
+});
+
+test('motorToRigid (la fórmula del shader) coincide con el sándwich de ganja.js', () => {
+    // Motores compuestos con ejes y distancias variados, incluidos los dos ejes distintos
+    const motors = [];
+    for (const axis of ['X', 'Y', 'Z']) {
+        for (const translationAxis of ['X', 'Y', 'Z']) {
+            motors.push(computeMotor({ axis, angle: 0.7, distance: -1.3, translationAxis }));
+        }
+    }
+    motors.push(composeMotors(
+        computeMotor({ axis: 'X', angle: 2.1, distance: 0.5 }),
+        computeMotor({ axis: 'Y', angle: -1.2, distance: 2, translationAxis: 'Z' }),
+    ));
+
+    const p = { x: 0.3, y: -1.7, z: 2.2 };
+    for (const M of motors) {
+        const { rotation, translation } = motorToRigid(M);
+        const r = rotateByQuaternion(rotation, p);
+        const gpu = { x: r.x + translation.x, y: r.y + translation.y, z: r.z + translation.z };
+        assertPoint(applyMotor(M, createPoint(p.x, p.y, p.z)), gpu);
+    }
+});
+
+test('motorToUniforms empaqueta el motor en dos vec4', () => {
+    const { rotor, ideal } = motorToUniforms(computeMotor({ axis: 'Z', angle: Math.PI, distance: 2 }));
+    assert.equal(rotor.length, 4);
+    assert.equal(ideal.length, 4);
+    assert.ok(Math.abs(rotor[0]) < EPS); // cos(90°) = 0
 });

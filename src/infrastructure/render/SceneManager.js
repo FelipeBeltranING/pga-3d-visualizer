@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /**
  * Crea y mantiene la escena de Three.js (cámara, luces, renderer y bucle de render)
@@ -16,7 +17,7 @@ export class SceneManager {
         const { width, height } = this.#getSize();
 
         this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
-        this.camera.position.z = 5;
+        this.camera.position.set(4, 3, 6);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         this.renderer.setPixelRatio(window.devicePixelRatio);
@@ -25,6 +26,11 @@ export class SceneManager {
         this.container.replaceChildren(this.renderer.domElement);
 
         this.#addLights();
+        this.#addReferenceHelpers();
+
+        // Permite girar (arrastrar), hacer zoom (rueda) y desplazar la cámara
+        this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.orbitControls.enableDamping = true;
 
         // Mantiene la relación de aspecto correcta cuando cambia el tamaño del contenedor
         this.resizeObserver = new ResizeObserver(() => this.#resize());
@@ -46,6 +52,7 @@ export class SceneManager {
     /** Detiene el bucle de render y libera los recursos de WebGL. */
     dispose() {
         this.renderer.setAnimationLoop(null);
+        this.orbitControls.dispose();
         this.resizeObserver.disconnect();
         this.renderer.dispose();
         this.renderer.domElement.remove();
@@ -67,6 +74,14 @@ export class SceneManager {
         this.scene.add(dirLight);
     }
 
+    /** Ejes y rejilla fijos en el origen: referencia para ver la rotación y la traslación. */
+    #addReferenceHelpers() {
+        const grid = new THREE.GridHelper(10, 10, 0x444444, 0x2a2a2a);
+        grid.position.y = -2.5;
+        this.scene.add(grid);
+        this.scene.add(new THREE.AxesHelper(3)); // X rojo, Y verde, Z azul
+    }
+
     #resize() {
         const { width, height } = this.#getSize();
         this.camera.aspect = width / height;
@@ -78,6 +93,7 @@ export class SceneManager {
         const delta = this.clock.getDelta();
         const elapsed = this.clock.elapsedTime;
         for (const callback of this.updateCallbacks) callback(delta, elapsed);
+        this.orbitControls.update();
         this.renderer.render(this.scene, this.camera);
     }
 }
