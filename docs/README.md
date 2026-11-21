@@ -56,4 +56,4 @@ y no se rompe al minificar.
 
 ## Autores
 
-Martin Pineda, David Beltrán, Juanma.
+Martin Pineda, David Beltrán.
