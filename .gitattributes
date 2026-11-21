@@ -1,0 +1,9 @@
+# Normaliza finales de línea en el repo (LF) sin importar el SO de cada desarrollador
+* text=auto eol=lf
+
+# Binarios
+*.glb binary
+*.gltf binary
+*.jpg binary
+*.jpeg binary
+*.png binary

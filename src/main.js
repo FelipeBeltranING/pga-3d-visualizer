@@ -5,7 +5,4 @@ import { AppController } from './application/AppController.js';
 DomManager.render();
 
 const app = new AppController();
-
 app.init();
-
-
