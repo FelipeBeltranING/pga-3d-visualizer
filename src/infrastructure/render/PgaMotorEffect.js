@@ -14,6 +14,8 @@ import pgaMotorChunk from './shaders/pgaMotor.glsl';
  * la distancia de traslación.
  */
 export class PgaMotorEffect {
+    #patched = new WeakSet();
+
     constructor() {
         // Motor identidad: rotor = 1, sin parte ideal
         this.uniforms = {
@@ -41,6 +43,9 @@ export class PgaMotorEffect {
     }
 
     #patchMaterial(material) {
+        // Un modelo ya mostrado antes (caché) no se vuelve a compilar
+        if (this.#patched.has(material)) return;
+        this.#patched.add(material);
         material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, this.uniforms);
             shader.vertexShader = shader.vertexShader
