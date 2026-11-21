@@ -41,7 +41,9 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │   │   └── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
 │   └── infrastructure/
 │       ├── render/
-│       │   ├── SceneManager.js    # Escena, cámara orbital, luces, ejes y rejilla
+│       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
+│       │   ├── ReferenceAxes.js   # Ejes X/Y/Z (rojo/verde/azul) con etiquetas y rejilla
+│       │   ├── KeyboardNavigation.js # Moverse con W/A/S/D/Q/E
 │       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
@@ -54,6 +56,21 @@ npm run models  # regenerar las figuras de prueba de public/models/
 └── tests/
     └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
 ```
+
+## Controles del visor
+
+| Acción | Control |
+|---|---|
+| Girar la cámara | Arrastrar con el ratón |
+| Zoom | Rueda del ratón |
+| Desplazar la cámara | Clic derecho y arrastrar |
+| Moverse por la escena | Clic en el visor y luego W / A / S / D |
+| Bajar / subir | Q / E |
+| Moverse más rápido | Mantener Shift |
+| Volver a la vista inicial | R |
+
+Los ejes siguen la convención habitual: **X rojo, Y verde, Z azul**. La recta de rotación `L`
+es la línea ámbar discontinua y la flecha rosa es la traslación.
 
 ## Figuras
 
