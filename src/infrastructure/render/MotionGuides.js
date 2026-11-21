@@ -16,7 +16,11 @@ export class MotionGuides {
         this.group = new THREE.Group();
 
         this.lineGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-        this.rotationLine = new THREE.Line(this.lineGeometry, new THREE.LineBasicMaterial({ color: LINE_COLOR }));
+        // Discontinua, para no confundirla con los ejes de referencia
+        this.rotationLine = new THREE.Line(
+            this.lineGeometry,
+            new THREE.LineDashedMaterial({ color: LINE_COLOR, dashSize: 0.25, gapSize: 0.15 }),
+        );
 
         this.pivotMarker = new THREE.Mesh(
             new THREE.SphereGeometry(0.08, 16, 16),
@@ -48,6 +52,7 @@ export class MotionGuides {
         const p = new THREE.Vector3(pivot.x, pivot.y, pivot.z);
         const d = new THREE.Vector3(axis.x, axis.y, axis.z).normalize().multiplyScalar(LINE_HALF_LENGTH);
         this.lineGeometry.setFromPoints([p.clone().sub(d), p.clone().add(d)]);
+        this.rotationLine.computeLineDistances(); // necesario para que se vea discontinua
         this.pivotMarker.position.copy(p);
 
         const t = new THREE.Vector3(translation.x, translation.y, translation.z);
