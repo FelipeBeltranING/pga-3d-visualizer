@@ -24,14 +24,15 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ## Estructura
 
 ```
-├── index.html                     # Punto de entrada de Vite
-├── style.css                      # Tailwind v4 + estilos propios (tarjetas)
-├── vite.config.js                 # Plugins: Tailwind y GLSL
+├── index.html                     # Página de inicio
+├── visualizer.html                # Página del visualizador
+├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
+├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
 ├── public/                        # Archivos estáticos servidos tal cual
 │   ├── models/                # cube.glb (Blender) + figuras de prueba generadas
 │   └── textures/texture.jpg
 ├── src/
-│   ├── main.js                    # Arranque: pinta la UI e inicia la app
+│   ├── entries/                   # Arranque de cada página (home.js, visualizer.js)
 │   ├── application/
 │   │   ├── AppController.js       # Controles → motor (CPU) → GPU; cambia figura y color
 │   │   └── catalog.js             # Figuras y colores disponibles
@@ -49,13 +50,35 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
 │       │   └── shaders/pgaMotor.glsl # Aplica el motor a vértices y normales en la GPU
 │       └── ui/
-│           ├── DomManager.js      # Maquetación de la página
+│           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
+│           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
+│           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
 │   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
 └── tests/
     └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
 ```
+
+## Páginas
+
+| Página | Archivo | Contenido |
+|---|---|---|
+| Inicio | `index.html` | Presentación del proyecto (se convertirá en la historia contada con scroll) |
+| Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
+| Laboratorio | *(próximamente)* | Comparación de rendimiento: matrices vs motores PGA |
+| Documentación | *(próximamente)* | README y diagramas dentro del sitio |
+
+Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
+`build.rolldownOptions.input` en `vite.config.js` y a `PAGES` en `SiteHeader.js`.
+
+## Tema claro y oscuro
+
+El botón del encabezado cambia el tema en todo el sitio. La primera vez se usa el del sistema
+operativo; después se recuerda el elegido (`localStorage`). Los colores están definidos por su
+función en `style.css` (`bg-panel`, `text-fg`, `border-edge`, `text-rotor`, `text-recta`,
+`text-traslador`...), así que un componente nuevo se adapta solo a los dos temas.
+La escena 3D también cambia: rejilla, ejes y guías usan tonos que contrastan con cada fondo.
 
 ## Controles del visor
 
