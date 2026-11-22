@@ -6,6 +6,9 @@ Cl(3,0,1). Las transformaciones se calculan como motores (rotor × traslador) co
 
 Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos (Unillanos).
 
+Diagramas del sistema (módulos, clases, flujo y secuencia): [DIAGRAMAS.md](DIAGRAMAS.md), también en
+la página Documentación del sitio.
+
 ## Requisitos
 
 - Node.js 20.19+ o 22.12+ (lo exige Vite 8)
@@ -28,13 +31,17 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ├── visualizer.html                # Página del visualizador
 ├── laboratorio.html               # Laboratorio de rendimiento
 ├── experimentos.html              # Experimentos: ventajas de PGA
+├── documentacion.html             # Documentación: diagramas y este README
 ├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
 ├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
+├── docs/
+│   ├── README.md                  # Este documento
+│   └── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
 ├── public/                        # Archivos estáticos servidos tal cual
 │   ├── models/                # cube.glb (Blender) + figuras de prueba generadas
 │   └── textures/texture.jpg
 ├── src/
-│   ├── entries/                   # Arranque de cada página (home.js, visualizer.js)
+│   ├── entries/                   # Arranque de cada página (home, visualizer, lab, experiments, docs)
 │   ├── application/
 │   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
 │   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
@@ -68,6 +75,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
 │           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
 │           ├── lineChart.js       # Gráfica de líneas SVG accesible (leyenda, tooltip, tabla)
+│           ├── markdownView.js    # Markdown → HTML (marked) y diagramas (Mermaid, carga diferida)
 │           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
@@ -86,7 +94,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 | Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
 | Laboratorio | `laboratorio.html` | Comparación de rendimiento: matrices vs motores PGA con miles de figuras |
 | Experimentos | `experimentos.html` | Torsión al doblar y error acumulado: ventajas de PGA que se ven y se miden |
-| Documentación | *(próximamente)* | README y diagramas dentro del sitio |
+| Documentación | `documentacion.html` | Diagramas de módulos, clases, flujo y secuencia, y este README | README y diagramas dentro del sitio |
 
 Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
 `build.rolldownOptions.input` en `vite.config.js` y a `PAGES` en `SiteHeader.js`.
