@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Laboratorio de rendimiento: código de vértices de los métodos B, C y D.
+// Laboratorio de rendimiento: código de vértices de los métodos B, C, D y E.
 // (El método A usa el camino normal de Three.js: instanceMatrix.)
 // Requiere pgaMotorCore.glsl antes de este código.
 //
@@ -12,6 +12,13 @@
 //   (src/core/RigidMotionMath.js): un motor PGA en C, una matriz 4×4 en D.
 //   Así C contra D compara PGA y matrices con el cálculo en el mismo lugar.
 // ---------------------------------------------------------------------------
+
+// E (MATRIX_3X4_CPU): la CPU calcula las tres primeras filas de la matriz (12 números).
+#ifdef MATRIX_3X4_CPU
+attribute vec4 aRow0;
+attribute vec4 aRow1;
+attribute vec4 aRow2;
+#endif
 
 #ifdef PGA_CPU_MOTORS
 attribute vec4 aMotorRotor; // (s, e12, e13, e23)
