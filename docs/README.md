@@ -27,6 +27,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ├── index.html                     # Página de inicio
 ├── visualizer.html                # Página del visualizador
 ├── laboratorio.html               # Laboratorio de rendimiento
+├── experimentos.html              # Experimentos: ventajas de PGA
 ├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
 ├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
 ├── public/                        # Archivos estáticos servidos tal cual
@@ -38,13 +39,16 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
 │   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
 │   │   ├── LabController.js       # Laboratorio: estadísticas en vivo, medición y CSV
+│   │   ├── ExperimentsController.js # Experimentos: cilindros, cubos y gráficas
+│   │   ├── driftWorker.js         # Simulación de deriva en un hilo aparte (Web Worker)
 │   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
 │   │   │                          # empaquetado del motor para la GPU
 │   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
-│   │   └── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
+│   │   ├── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
+│   │   └── experiments/           # skinning.js (torsión) y drift.js (error acumulado)
 │   └── infrastructure/
 │       ├── render/
 │       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
@@ -54,6 +58,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
 │       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 5 métodos
+│       │   ├── ExperimentScenes.js # Experimentos: cilindros torcidos y cubos con deriva
 │       │   └── shaders/
 │       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
 │       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
@@ -62,13 +67,15 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
 │           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
 │           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
+│           ├── lineChart.js       # Gráfica de líneas SVG accesible (leyenda, tooltip, tabla)
 │           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
 │   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
-    └── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
+    ├── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
+    └── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
 ```
 
 ## Páginas
@@ -78,6 +85,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 | Inicio | `index.html` | Portada, público del proyecto, **historia contada con scroll**, tecnologías y equipo |
 | Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
 | Laboratorio | `laboratorio.html` | Comparación de rendimiento: matrices vs motores PGA con miles de figuras |
+| Experimentos | `experimentos.html` | Torsión al doblar y error acumulado: ventajas de PGA que se ven y se miden |
 | Documentación | *(próximamente)* | README y diagramas dentro del sitio |
 
 Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
@@ -135,6 +143,33 @@ sola fórmula para puntos, rectas y planos, y rotaciones alrededor de cualquier 
   FPS), sin mover la cámara, con el mismo tamaño de ventana y, en portátiles, con el cargador
   conectado. Los FPS no pasan de la frecuencia de la pantalla: si todos llegan al tope, hay que
   subir la cantidad de figuras.
+
+## Experimentos: ventajas de PGA
+
+En velocidad pura PGA y las matrices empatan (lo muestra el laboratorio). Estos experimentos
+miden ventajas de otro tipo, sobre la **forma** de los objetos:
+
+**1. Torsión al doblar** (`core/experiments/skinning.js`). Un cilindro con dos huesos; cada vértice
+mezcla el movimiento de ambos. Mezclar matrices ("linear blend skinning", lo habitual en videojuegos)
+no da una rotación: con 180° de torsión el centro colapsa a una línea (radio 0) y se pierde
+alrededor del 20 % del volumen. Mezclar motores PGA (equivalente a "dual quaternion skinning") y
+normalizar siempre da un movimiento rígido: el grosor se mantiene al 100 % y el volumen cerca del
+100 %. Al doblar mucho, la mezcla de motores puede abultar un poco la articulación.
+
+**2. Error acumulado** (`core/experiments/drift.js`). Se componen hasta un millón de rotaciones
+pequeñas redondeando en cada paso (float64, float32, y float16/bfloat16 simulados). Resultados:
+
+- La matriz acumula **cizalla** (en bfloat16, más de 40° tras 100 000 pasos: la figura se aplasta);
+  el rotor tiene cizalla **cero exacto** con cualquier precisión, porque todo rotor no nulo es una
+  rotación por una escala uniforme.
+- El rotor **no** es más preciso en todo: su error de escala y de orientación puede ser igual o mayor
+  (en float32 su escala deriva más que la de la matriz). La ventaja es que su error es de un solo
+  tipo, inofensivo para la forma y fácil de corregir.
+- Corregir: normalizar un rotor (1 raíz) es algo más rápido que ortonormalizar una matriz
+  (Gram-Schmidt, 2 raíces): entre 1.2 y 1.8 veces en nuestras pruebas, ambos sin crear objetos.
+
+Las gráficas usan una paleta validada para daltonismo y contraste en ambos temas (azul = PGA,
+naranja = matrices), con leyenda, etiquetas directas y tabla con los datos.
 
 ## Tema claro y oscuro
 
