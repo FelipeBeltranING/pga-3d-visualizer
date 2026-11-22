@@ -18,6 +18,8 @@
   },
   "dependencies": {
     "ganja.js": "^1.0.204",
+    "marked": "^18.2.1",
+    "mermaid": "^12.3.0",
     "three": "^0.174.0"
   },
   "main": "src/main.js",
