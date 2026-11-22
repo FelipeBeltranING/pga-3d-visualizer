@@ -44,7 +44,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
 │   │   │                          # empaquetado del motor para la GPU
 │   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
-│   │   └── RigidMotionMath.js     # Matriz y motor en fórmulas cerradas (sin asignaciones)
+│   │   └── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
 │   └── infrastructure/
 │       ├── render/
 │       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
@@ -53,7 +53,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
-│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 4 métodos
+│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 5 métodos
 │       │   └── shaders/
 │       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
 │       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
@@ -96,28 +96,45 @@ cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra 
 
 ## Laboratorio de rendimiento
 
-Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con cuatro
+Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con cinco
 métodos que producen **exactamente el mismo movimiento** y usan el mismo material:
 
 | Método | Quién calcula | Datos CPU → GPU por frame |
 |---|---|---|
-| A. Matrices (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
-| B. Motores PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
-| C. Motores PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
-| D. Matrices (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+| A. Matriz 4×4 (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
+| E. Matriz 3×4 (CPU) | La CPU, la matriz sin la fila (0, 0, 0, 1) | 48 bytes por figura |
+| B. Motor PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
+| D. Matriz (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+| C. Motor PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
 
-Se comparan de a pares para cambiar una sola cosa a la vez: **A contra B** (matrices contra motores
-en la CPU) y **D contra C** (matrices contra motores en la GPU). Así se distingue cuánto aporta
-usar la GPU y cuánto aporta PGA.
+Se comparan cambiando una sola cosa a la vez: **A, E y B** (representaciones calculadas en la CPU)
+y **D contra C** (matriz contra motor, calculados en la GPU). Así se distingue cuánto aporta usar
+la GPU y cuánto aporta PGA.
 
-- Las fórmulas de A y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
+**Modo "Solo transferencia"** (apagar "Recalcular cada frame"): las transformaciones se calculan una
+vez y en cada frame solo se reenvían a la GPU, como si llegaran de un motor de física o de la red.
+Así se mide únicamente el costo de mover datos, que es donde importa el tamaño de cada
+representación. C y D sirven de referencia (lo que cuesta solo dibujar). Conviene usar icosaedros
+y muchas figuras para que dibujar pese poco.
+
+**Rondas**: con 3 o 5 rondas, el orden de los métodos cambia en cada una (la ronda r empieza por el
+método r) y la tabla muestra promedio ± desviación estándar. Una desviación grande indica una
+medición poco confiable.
+
+Sobre el tamaño, con honestidad: el motor ocupa la mitad que una matriz 4×4, pero dos tercios de una
+3×4, y lo mismo que un cuaternión dual (que también usa 8 números). Su ventaja de tamaño es real
+frente a lo habitual en gráficos (4×4 o 3×4); las demás ventajas de PGA son de expresividad: una
+sola fórmula para puntos, rectas y planos, y rotaciones alrededor de cualquier recta.
+
+- Las fórmulas de A, E y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
   pruebas las comparan con ganja.js: usar ganja.js por figura haría perder a PGA por la librería.
-- "Medir los 4 métodos" descarta 1 s de calentamiento y mide 4 s de cada uno: FPS, ms por frame,
-  peor frame (p95) y ms de CPU. Los resultados se pueden copiar o descargar en CSV.
+- "Medir todos los métodos" descarta 1 s de calentamiento y mide 4 s de cada uno por ronda: FPS,
+  ms por frame, peor frame (p95), ms de CPU y velocidad de envío a la GPU. Los resultados se
+  pueden copiar o descargar en CSV.
 - Para medir bien: ventana visible (si la pestaña está en segundo plano el navegador limita los
   FPS), sin mover la cámara, con el mismo tamaño de ventana y, en portátiles, con el cargador
-  conectado. Los FPS no pasan de la frecuencia
-  de la pantalla: si todos llegan al tope, hay que subir la cantidad de figuras.
+  conectado. Los FPS no pasan de la frecuencia de la pantalla: si todos llegan al tope, hay que
+  subir la cantidad de figuras.
 
 ## Tema claro y oscuro
 
