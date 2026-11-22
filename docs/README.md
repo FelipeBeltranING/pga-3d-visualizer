@@ -26,6 +26,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ```
 ├── index.html                     # Página de inicio
 ├── visualizer.html                # Página del visualizador
+├── laboratorio.html               # Laboratorio de rendimiento
 ├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
 ├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
 ├── public/                        # Archivos estáticos servidos tal cual
@@ -36,12 +37,14 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │   ├── application/
 │   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
 │   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
+│   │   ├── LabController.js       # Laboratorio: estadísticas en vivo, medición y CSV
 │   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
 │   │   │                          # empaquetado del motor para la GPU
-│   │   └── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
+│   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
+│   │   └── RigidMotionMath.js     # Matriz y motor en fórmulas cerradas (sin asignaciones)
 │   └── infrastructure/
 │       ├── render/
 │       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
@@ -50,7 +53,11 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
-│       │   └── shaders/pgaMotor.glsl # Aplica el motor a vértices y normales en la GPU
+│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 3 métodos
+│       │   └── shaders/
+│       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
+│       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
+│       │       └── benchmarkMotion.glsl  # Motor por figura: desde la CPU o calculado en la GPU
 │       └── ui/
 │           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
 │           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
@@ -60,7 +67,8 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ├── scripts/
 │   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
 └── tests/
-    └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
+    ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
+    └── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
 ```
 
 ## Páginas
@@ -69,7 +77,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 |---|---|---|
 | Inicio | `index.html` | Portada, público del proyecto, **historia contada con scroll**, tecnologías y equipo |
 | Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
-| Laboratorio | *(próximamente)* | Comparación de rendimiento: matrices vs motores PGA |
+| Laboratorio | `laboratorio.html` | Comparación de rendimiento: matrices vs motores PGA con miles de figuras |
 | Documentación | *(próximamente)* | README y diagramas dentro del sitio |
 
 Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
@@ -85,6 +93,25 @@ cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra 
   `scene(t)` con t entre 0 y 1; el final de un paso debe coincidir con el inicio del siguiente.
 - El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (ganja.js), con el mismo motor.
 - Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
+
+## Laboratorio de rendimiento
+
+Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con tres
+métodos que producen **exactamente el mismo movimiento** y usan el mismo material:
+
+| Método | Quién calcula | Datos CPU → GPU por frame |
+|---|---|---|
+| A. Matrices (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
+| B. Motores PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
+| C. Motores PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+
+- Las fórmulas de A y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
+  pruebas las comparan con ganja.js: usar ganja.js por figura haría perder a PGA por la librería.
+- "Medir los 3 métodos" descarta 1 s de calentamiento y mide 4 s de cada uno: FPS, ms por frame,
+  peor frame (p95) y ms de CPU. Los resultados se pueden copiar o descargar en CSV.
+- Para medir bien: ventana visible (si la pestaña está en segundo plano el navegador limita los
+  FPS), sin mover la cámara y con el mismo tamaño de ventana. Los FPS no pasan de la frecuencia
+  de la pantalla: si los tres llegan al tope, hay que subir la cantidad de figuras.
 
 ## Tema claro y oscuro
 
