@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+
+const LINE_COLOR = 0xfbbf24; // ámbar: recta de rotación L
+const TRANSLATION_COLOR = 0xf472b6; // rosa: vector de traslación t
+const LINE_HALF_LENGTH = 6;
+
+/**
+ * Guías visuales del movimiento, fijas en la escena (no las mueve el motor):
+ * - la recta de rotación L, con un marcador en el punto por el que pasa;
+ * - una flecha con el vector de traslación t, que sale de donde queda el centro
+ *   del modelo después de rotar (así muestra el desplazamiento real).
+ */
+export class MotionGuides {
+    /** @param {THREE.Scene} scene */
+    constructor(scene) {
+        this.group = new THREE.Group();
+
+        this.lineGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        this.rotationLine = new THREE.Line(this.lineGeometry, new THREE.LineBasicMaterial({ color: LINE_COLOR }));
+
+        this.pivotMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.08, 16, 16),
+            new THREE.MeshBasicMaterial({ color: LINE_COLOR }),
+        );
+
+        this.translationArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, TRANSLATION_COLOR, 0.3, 0.18,
+        );
+
+        // La flecha casi siempre queda dentro del modelo: se dibuja encima para que se vea
+        for (const part of [this.translationArrow.line, this.translationArrow.cone]) {
+            part.material.depthTest = false;
+            part.renderOrder = 1;
+        }
+
+        this.group.add(this.rotationLine, this.pivotMarker, this.translationArrow);
+        scene.add(this.group);
+    }
+
+    /**
+     * @param {object} params
+     * @param {{x:number,y:number,z:number}} params.pivot Punto por el que pasa la recta de rotación.
+     * @param {{x:number,y:number,z:number}} params.axis Dirección de la recta de rotación.
+     * @param {{x:number,y:number,z:number}} params.translation Vector de traslación t.
+     * @param {{x:number,y:number,z:number}} [params.translationStart] Punto donde empieza la flecha.
+     */
+    update({ pivot, axis, translation, translationStart = { x: 0, y: 0, z: 0 } }) {
+        const p = new THREE.Vector3(pivot.x, pivot.y, pivot.z);
+        const d = new THREE.Vector3(axis.x, axis.y, axis.z).normalize().multiplyScalar(LINE_HALF_LENGTH);
+        this.lineGeometry.setFromPoints([p.clone().sub(d), p.clone().add(d)]);
+        this.pivotMarker.position.copy(p);
+
+        const t = new THREE.Vector3(translation.x, translation.y, translation.z);
+        const length = t.length();
+        this.translationArrow.visible = length > 1e-3;
+        if (this.translationArrow.visible) {
+            this.translationArrow.position.set(translationStart.x, translationStart.y, translationStart.z);
+            this.translationArrow.setDirection(t.normalize());
+            // La punta no puede ser más larga que la flecha
+            const head = Math.min(0.3, length * 0.5);
+            this.translationArrow.setLength(length, head, head * 0.6);
+        }
+    }
+}

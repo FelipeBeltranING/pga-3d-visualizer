@@ -18,6 +18,7 @@ npm run dev     # servidor de desarrollo con recarga en caliente
 npm test        # pruebas del núcleo PGA (node:test)
 npm run build   # build de producción en dist/
 npm run preview # servir el build localmente
+npm run models  # regenerar las figuras de prueba de public/models/
 ```
 
 ## Estructura
@@ -27,28 +28,44 @@ npm run preview # servir el build localmente
 ├── style.css                      # Tailwind v4 + estilos propios (tarjetas)
 ├── vite.config.js                 # Plugins: Tailwind y GLSL
 ├── public/                        # Archivos estáticos servidos tal cual
-│   ├── models/cube.glb
+│   ├── models/                # cube.glb (Blender) + figuras de prueba generadas
 │   └── textures/texture.jpg
 ├── src/
 │   ├── main.js                    # Arranque: pinta la UI e inicia la app
 │   ├── application/
-│   │   └── AppController.js       # Controles → motor (CPU) → GPU
+│   │   ├── AppController.js       # Controles → motor (CPU) → GPU; cambia figura y color
+│   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
 │   │   │                          # empaquetado del motor para la GPU
-│   │   └── MotionLogic.js         # Ejes X/Y/Z y computeMotor()
+│   │   └── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
 │   └── infrastructure/
 │       ├── render/
 │       │   ├── SceneManager.js    # Escena, cámara orbital, luces, ejes y rejilla
-│       │   ├── ModelLoader.js     # Carga de modelos .glb
+│       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
+│       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
 │       │   └── shaders/pgaMotor.glsl # Aplica el motor a vértices y normales en la GPU
 │       └── ui/
 │           ├── DomManager.js      # Maquetación de la página
-│           └── controls.js        # Panel: ejes, ángulo, distancia, animación, lectura de R/T/M
+│           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
+├── scripts/
+│   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
 └── tests/
     └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
 ```
+
+## Figuras
+
+`cube.glb` está exportado desde Blender. Las demás (esfera, toro, nudo, icosaedro y cono) son
+**provisionales**: las genera `npm run models` con la geometría de Three.js.
+
+Para añadir o reemplazar una figura de Blender:
+
+1. En Blender: *Archivo → Exportar → glTF 2.0*, formato **glTF Binary (.glb)**.
+   Conviene que mida unas 2 unidades (de -1 a 1, como el cubo) y que esté centrada en el origen.
+2. Copiar el archivo a `public/models/`.
+3. Agregar o editar su entrada en `src/application/catalog.js`.
 
 ## Cómo funciona
 
@@ -64,7 +81,10 @@ producto sándwich `M X M̃` de ganja.js.
 ## Convenciones PGA
 
 - Punto `(x, y, z)` → `e123 - x·e023 + y·e013 - z·e012`.
-- Rotor alrededor de la recta `L`: `R = exp(-θ/2 · L)` (regla de la mano derecha).
+- Recta por el punto `p` con dirección `d`: se construye por el origen (`d.x·e23 - d.y·e13 + d.z·e12`)
+  y se lleva a `p` con un traslador: `L = T L₀ T̃`. Es el mismo sándwich que mueve puntos.
+- Rotor alrededor de la recta `L`: `R = exp(-θ/2 · L)` (regla de la mano derecha). Funciona igual
+  si `L` no pasa por el origen; con matrices habría que trasladar, rotar y volver a trasladar.
 - Traslador en la dirección ideal `D`: `T = 1 - d/2 · D`.
 - Motor: `M = T·R` (primero rota, luego traslada). Se aplica con el sándwich `M X M̃`.
 

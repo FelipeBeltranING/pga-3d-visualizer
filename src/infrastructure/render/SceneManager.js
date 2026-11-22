@@ -17,7 +17,7 @@ export class SceneManager {
         const { width, height } = this.#getSize();
 
         this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
-        this.camera.position.set(4, 3, 6);
+        this.camera.position.set(7, 5, 10);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         this.renderer.setPixelRatio(window.devicePixelRatio);
