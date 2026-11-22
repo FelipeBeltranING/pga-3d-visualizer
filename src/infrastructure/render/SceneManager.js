@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createReferenceAxes } from './ReferenceAxes.js';
+import { createReferenceAxes, disposeReferenceAxes } from './ReferenceAxes.js';
 import { KeyboardNavigation } from './KeyboardNavigation.js';
 
 const INITIAL_CAMERA_POSITION = new THREE.Vector3(7, 5, 10);
@@ -33,7 +33,8 @@ export class SceneManager {
         this.container.prepend(this.renderer.domElement);
 
         this.#addLights();
-        this.scene.add(createReferenceAxes());
+        this.axes = createReferenceAxes();
+        this.scene.add(this.axes);
 
         // Permite girar (arrastrar), hacer zoom (rueda) y desplazar la cámara
         this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -60,6 +61,14 @@ export class SceneManager {
     onUpdate(callback) {
         this.updateCallbacks.add(callback);
         return () => this.updateCallbacks.delete(callback);
+    }
+
+    /** Ajusta los colores de la escena al tema de la página. */
+    setTheme(theme) {
+        this.scene.remove(this.axes);
+        disposeReferenceAxes(this.axes);
+        this.axes = createReferenceAxes(theme);
+        this.scene.add(this.axes);
     }
 
     /** Vuelve la cámara a la posición y orientación iniciales. */

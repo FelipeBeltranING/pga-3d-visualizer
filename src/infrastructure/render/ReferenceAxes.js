@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 
-// Convención de colores de casi todo software 3D (Blender, Unity, Three.js): X rojo, Y verde, Z azul
+// Convención de colores de casi todo software 3D (Blender, Unity, Three.js): X rojo, Y verde, Z azul.
+// En tema claro se usan tonos más oscuros para que contrasten sobre el fondo blanco.
+const PALETTES = {
+    dark: { X: 0xef4444, Y: 0x22c55e, Z: 0x3b82f6, gridCenter: 0x3a3a3a, grid: 0x262626 },
+    light: { X: 0xdc2626, Y: 0x16a34a, Z: 0x2563eb, gridCenter: 0xa3a3a3, grid: 0xd4d4d4 },
+};
+
 const AXES = [
-    { label: 'X', color: 0xef4444, direction: new THREE.Vector3(1, 0, 0) },
-    { label: 'Y', color: 0x22c55e, direction: new THREE.Vector3(0, 1, 0) },
-    { label: 'Z', color: 0x3b82f6, direction: new THREE.Vector3(0, 0, 1) },
+    { label: 'X', direction: new THREE.Vector3(1, 0, 0) },
+    { label: 'Y', direction: new THREE.Vector3(0, 1, 0) },
+    { label: 'Z', direction: new THREE.Vector3(0, 0, 1) },
 ];
 
 const AXIS_LENGTH = 5;
@@ -55,14 +61,26 @@ const arrow = (direction, color) => {
     return group;
 };
 
+/** Libera geometrías, materiales y texturas de unos ejes que ya no se usan. */
+export const disposeReferenceAxes = (group) => {
+    group.traverse((node) => {
+        node.geometry?.dispose();
+        node.material?.map?.dispose();
+        node.material?.dispose();
+    });
+};
+
 /**
  * Ejes de referencia fijos en el origen: semieje positivo como flecha sólida, negativo tenue,
  * etiqueta X/Y/Z en la punta, y una rejilla sobre el plano XZ (y = 0).
+ * @param {'light' | 'dark'} [theme]
  */
-export const createReferenceAxes = () => {
+export const createReferenceAxes = (theme = 'dark') => {
+    const palette = PALETTES[theme] ?? PALETTES.dark;
     const group = new THREE.Group();
 
-    for (const { label, color, direction } of AXES) {
+    for (const { label, direction } of AXES) {
+        const color = palette[label];
         const tip = direction.clone().multiplyScalar(AXIS_LENGTH);
         group.add(arrow(direction, color));
         group.add(segment(new THREE.Vector3(), tip.clone().negate(), new THREE.LineBasicMaterial({
@@ -74,7 +92,7 @@ export const createReferenceAxes = () => {
         group.add(text);
     }
 
-    const grid = new THREE.GridHelper(AXIS_LENGTH * 2, AXIS_LENGTH * 2, 0x3a3a3a, 0x262626);
+    const grid = new THREE.GridHelper(AXIS_LENGTH * 2, AXIS_LENGTH * 2, palette.gridCenter, palette.grid);
     grid.material.transparent = true;
     grid.material.opacity = 0.8;
     // Los ejes X y Z están en el mismo plano que la rejilla: se dibuja primero y sin

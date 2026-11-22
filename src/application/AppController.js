@@ -3,6 +3,7 @@ import { ModelLoader } from '../infrastructure/render/ModelLoader.js';
 import { PgaMotorEffect } from '../infrastructure/render/PgaMotorEffect.js';
 import { MotionGuides } from '../infrastructure/render/MotionGuides.js';
 import { createControls, wrapDegrees } from '../infrastructure/ui/controls.js';
+import { onThemeChange } from '../infrastructure/ui/theme.js';
 import { FIGURES, COLORS, modelUrl } from './catalog.js';
 import { computeMotorParts, AXIS_VECTORS } from '../core/MotionLogic.js';
 import {
@@ -35,6 +36,10 @@ export class AppController {
         this.sceneManager = new SceneManager(document.getElementById('canvas-container'));
         this.modelLoader = new ModelLoader();
         this.guides = new MotionGuides(this.sceneManager.scene);
+        onThemeChange((theme) => {
+            this.sceneManager.setTheme(theme);
+            this.guides.setTheme(theme);
+        });
 
         this.controls = createControls(document.getElementById('controls-container'), {
             figures: FIGURES,

@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 
-const LINE_COLOR = 0xfbbf24; // ámbar: recta de rotación L
-const TRANSLATION_COLOR = 0xf472b6; // rosa: vector de traslación t
+// Ámbar: recta de rotación L. Rosa: vector de traslación t. (Mismos colores que el panel.)
+const COLORS = {
+    dark: { line: 0xfbbf24, translation: 0xf472b6 },
+    light: { line: 0xd97706, translation: 0xdb2777 },
+};
+const LINE_COLOR = COLORS.dark.line;
+const TRANSLATION_COLOR = COLORS.dark.translation;
 const LINE_HALF_LENGTH = 6;
 
 /**
@@ -39,6 +44,14 @@ export class MotionGuides {
 
         this.group.add(this.rotationLine, this.pivotMarker, this.translationArrow);
         scene.add(this.group);
+    }
+
+    /** @param {'light' | 'dark'} theme */
+    setTheme(theme) {
+        const colors = COLORS[theme] ?? COLORS.dark;
+        this.rotationLine.material.color.setHex(colors.line);
+        this.pivotMarker.material.color.setHex(colors.line);
+        this.translationArrow.setColor(colors.translation);
     }
 
     /**
