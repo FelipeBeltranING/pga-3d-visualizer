@@ -8,6 +8,7 @@ const PAGES = [
     { id: 'home', label: 'Inicio', href: `${BASE}` },
     { id: 'visualizer', label: 'Visualizador', href: `${BASE}visualizer.html` },
     { id: 'lab', label: 'Laboratorio', href: `${BASE}laboratorio.html` },
+    { id: 'experiments', label: 'Experimentos', href: `${BASE}experimentos.html` },
     { id: 'docs', label: 'Documentación', ready: false },
 ];
 
@@ -38,7 +39,7 @@ const navItem = ({ id, label, href, ready = true }, active) => {
 
 /**
  * Devuelve el HTML del encabezado.
- * @param {'home' | 'visualizer' | 'lab' | 'docs'} active Página actual.
+ * @param {'home' | 'visualizer' | 'lab' | 'experiments' | 'docs'} active Página actual.
  */
 export const siteHeader = (active) => `
   <header class="sticky top-0 z-40 border-b border-edge bg-page/80 backdrop-blur-md">
