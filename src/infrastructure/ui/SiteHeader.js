@@ -62,6 +62,15 @@ export const siteHeader = (active) => `
 
 /** Conecta el botón de tema del encabezado. Llamar después de insertar el HTML. */
 export const bindSiteHeader = (root = document) => {
+    // Publica la altura real del encabezado (cambia en celular) para que los elementos
+    // fijos de la página (p. ej. la escena de la historia) se acomoden debajo
+    const header = root.querySelector('header');
+    if (header) {
+        new ResizeObserver(() => {
+            document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`);
+        }).observe(header);
+    }
+
     const button = root.querySelector('[data-theme-toggle]');
     if (!button) return;
     button.addEventListener('click', toggleTheme);

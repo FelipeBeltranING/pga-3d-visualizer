@@ -25,6 +25,7 @@
 
 /* Tema claro (contraste AA sobre fondo claro) */
 :root {
+  --header-h: 4.5rem; /* lo actualiza SiteHeader con la altura real */
   --page: #f5f5f4;
   --panel: #ffffff;
   --viewer: #fafafa;
@@ -92,6 +93,18 @@
 
   .dark .card {
     box-shadow: 10px 10px 20px #0b0b0b, -8px -8px 20px #232323;
+  }
+
+  /* Historia con scroll: la tarjeta del paso activo se destaca y las demás se atenúan */
+  .story-step [data-card] {
+    opacity: 0.35;
+    transform: translateY(1rem);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+
+  .story-step.is-active [data-card] {
+    opacity: 1;
+    transform: none;
   }
 
   .card:hover {
