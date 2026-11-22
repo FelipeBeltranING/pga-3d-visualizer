@@ -18,8 +18,9 @@ export class SceneManager {
      *   p. ej. en la historia con scroll, donde la rueda del ratón debe desplazar la página.
      * @param {THREE.Vector3} [options.cameraPosition] Posición inicial de la cámara.
      * @param {THREE.Vector3} [options.target] Punto al que mira la cámara.
+     * @param {boolean} [options.showAxes] Mostrar los ejes de referencia y la rejilla.
      */
-    constructor(container, { interactive = true, cameraPosition = INITIAL_CAMERA_POSITION, target = INITIAL_TARGET } = {}) {
+    constructor(container, { interactive = true, cameraPosition = INITIAL_CAMERA_POSITION, target = INITIAL_TARGET, showAxes = true } = {}) {
         if (!container) throw new Error('SceneManager: no se encontró el contenedor del canvas.');
 
         this.container = container;
@@ -27,6 +28,7 @@ export class SceneManager {
         this.updateCallbacks = new Set();
         this.initialCameraPosition = cameraPosition.clone();
         this.initialTarget = target.clone();
+        this.showAxes = showAxes;
 
         const { width, height } = this.#getSize();
 
@@ -43,6 +45,7 @@ export class SceneManager {
 
         this.#addLights();
         this.axes = createReferenceAxes();
+        this.axes.visible = showAxes;
         this.scene.add(this.axes);
 
         // Permite girar (arrastrar), hacer zoom (rueda) y desplazar la cámara
@@ -80,7 +83,18 @@ export class SceneManager {
         this.scene.remove(this.axes);
         disposeReferenceAxes(this.axes);
         this.axes = createReferenceAxes(theme);
+        this.axes.visible = this.showAxes;
         this.scene.add(this.axes);
+    }
+
+    /** Encuadra una esfera de radio dado centrada en el origen y la deja como vista inicial. */
+    frameSphere(radius) {
+        const direction = new THREE.Vector3(1, 0.7, 1.4).normalize();
+        this.initialCameraPosition.copy(direction.multiplyScalar(radius * 2.2));
+        this.initialTarget.set(0, 0, 0);
+        this.camera.far = Math.max(1000, radius * 10);
+        this.camera.updateProjectionMatrix();
+        this.resetView();
     }
 
     /** Vuelve la cámara a la posición y orientación iniciales. */
