@@ -13,6 +13,7 @@ export default defineConfig({
             input: {
                 home: page('index.html'),
                 visualizer: page('visualizer.html'),
+                lab: page('laboratorio.html'),
             },
         },
     },

@@ -123,7 +123,8 @@ const callToAction = `
     <div class="flex flex-wrap justify-center gap-3">
       <a href="${BASE}visualizer.html"
         class="rounded-xl bg-rotor px-6 py-3 font-semibold text-page transition-opacity hover:opacity-90">Abrir el visualizador</a>
-      <span class="rounded-xl border border-edge px-6 py-3 font-semibold text-subtle" title="Próximamente">Laboratorio · pronto</span>
+      <a href="${BASE}laboratorio.html"
+        class="rounded-xl border border-edge px-6 py-3 font-semibold text-fg transition-colors hover:bg-chip">Medir el rendimiento</a>
     </div>
   </section>`;
 

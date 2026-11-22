@@ -7,7 +7,7 @@ const BASE = import.meta.env.BASE_URL;
 const PAGES = [
     { id: 'home', label: 'Inicio', href: `${BASE}` },
     { id: 'visualizer', label: 'Visualizador', href: `${BASE}visualizer.html` },
-    { id: 'lab', label: 'Laboratorio', ready: false },
+    { id: 'lab', label: 'Laboratorio', href: `${BASE}laboratorio.html` },
     { id: 'docs', label: 'Documentación', ready: false },
 ];
 
