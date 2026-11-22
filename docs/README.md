@@ -34,7 +34,9 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ├── src/
 │   ├── entries/                   # Arranque de cada página (home.js, visualizer.js)
 │   ├── application/
-│   │   ├── AppController.js       # Controles → motor (CPU) → GPU; cambia figura y color
+│   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
+│   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
+│   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
@@ -52,6 +54,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       └── ui/
 │           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
 │           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
+│           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
 │           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
@@ -64,13 +67,24 @@ npm run models  # regenerar las figuras de prueba de public/models/
 
 | Página | Archivo | Contenido |
 |---|---|---|
-| Inicio | `index.html` | Presentación del proyecto (se convertirá en la historia contada con scroll) |
+| Inicio | `index.html` | Portada, público del proyecto, **historia contada con scroll**, tecnologías y equipo |
 | Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
 | Laboratorio | *(próximamente)* | Comparación de rendimiento: matrices vs motores PGA |
 | Documentación | *(próximamente)* | README y diagramas dentro del sitio |
 
 Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
 `build.rolldownOptions.input` en `vite.config.js` y a `PAGES` en `SiteHeader.js`.
+
+## Historia con scroll (inicio)
+
+La escena 3D queda fija mientras se recorren 6 pasos: punto, recta, rotor, motor, rotación
+alrededor de cualquier recta y movimiento helicoidal (tornillo). El avance del scroll dentro de
+cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra los valores en vivo.
+
+- Para cambiar textos o animaciones: `src/application/story/steps.js`. Cada paso define
+  `scene(t)` con t entre 0 y 1; el final de un paso debe coincidir con el inicio del siguiente.
+- El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (ganja.js), con el mismo motor.
+- Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
 
 ## Tema claro y oscuro
 
