@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { PGA, createPoint, pointCoords, applyMotor, createRotor, composeMotors, motorToRigid, rotateByQuaternion } from '../src/core/PgaEngine.js';
 import { createLine, createTranslatorFromVector } from '../src/core/MotionLogic.js';
-import { writeMatrix, writeMotor } from '../src/core/RigidMotionMath.js';
+import { writeMatrix, writeMatrix3x4, writeMotor } from '../src/core/RigidMotionMath.js';
 
 const EPS = 1e-5;
 
@@ -61,6 +61,20 @@ test('writeMatrix hace el mismo movimiento que el motor PGA', () => {
             close(px, expected.x, 'x');
             close(py, expected.y, 'y');
             close(pz, expected.z, 'z');
+        }
+    }
+});
+
+test('writeMatrix3x4 son las tres primeras filas de writeMatrix', () => {
+    const m = new Float32Array(16);
+    const r = new Float32Array(12);
+    for (const c of CASES) {
+        writeMatrix(m, 0, ...c.axis, c.angle, ...c.t);
+        writeMatrix3x4(r, 0, ...c.axis, c.angle, ...c.t);
+        for (let row = 0; row < 3; row++) {
+            for (let col = 0; col < 4; col++) {
+                close(r[row * 4 + col], m[col * 4 + row], `fila ${row}, columna ${col}`);
+            }
         }
     }
 });
