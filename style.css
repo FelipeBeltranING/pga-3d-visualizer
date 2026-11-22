@@ -1,22 +1,83 @@
 @import "tailwindcss";
 
+/* El tema se elige con la clase .dark en <html> (ver src/infrastructure/ui/theme.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colores con nombre de su función, no de su tono: cambian solos con el tema.
+ * Se usan como cualquier color de Tailwind: bg-panel, text-fg, border-edge, text-rotor...
+ */
+@theme {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-viewer: var(--viewer);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-edge: var(--edge);
+  --color-chip: var(--chip);
+
+  /* Colores de la matemática: rotor R, recta L, traslador T (los mismos en la escena 3D) */
+  --color-rotor: var(--rotor);
+  --color-recta: var(--recta);
+  --color-traslador: var(--traslador);
+}
+
+/* Tema claro (contraste AA sobre fondo claro) */
+:root {
+  --page: #f5f5f4;
+  --panel: #ffffff;
+  --viewer: #fafafa;
+  --fg: #0a0a0a;
+  --muted: #404040;
+  --subtle: #525252;
+  --edge: rgb(0 0 0 / 0.12);
+  --chip: rgb(0 0 0 / 0.05);
+  --rotor: #0369a1;
+  --recta: #b45309;
+  --traslador: #be185d;
+  --dots: rgb(0 0 0 / 0.07);
+  --glow: rgb(14 165 233 / 0.12);
+  color-scheme: light;
+}
+
+/* Tema oscuro */
+:root.dark {
+  --page: #171717;
+  --panel: rgb(0 0 0 / 0.4);
+  --viewer: #000000;
+  --fg: #ffffff;
+  --muted: #d4d4d4;
+  --subtle: #a3a3a3;
+  --edge: rgb(255 255 255 / 0.1);
+  --chip: rgb(255 255 255 / 0.06);
+  --rotor: #7dd3fc;
+  --recta: #fcd34d;
+  --traslador: #f472b6;
+  --dots: rgb(255 255 255 / 0.05);
+  --glow: rgb(56 189 248 / 0.12);
+  color-scheme: dark;
+}
+
 @layer base {
   body {
     /* Fondo de puntos, como papel cuadriculado, con un brillo suave arriba */
-    background-color: #171717;
+    background-color: var(--page);
     background-image:
-      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 70%),
-      radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      radial-gradient(ellipse 80% 40% at 50% -10%, var(--glow), transparent 70%),
+      radial-gradient(var(--dots) 1px, transparent 1px);
     background-size: 100% 100%, 24px 24px;
+    color: var(--muted);
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
 @layer components {
-  .card-dark,
-  .card-light {
+  /* Tarjeta con relieve (neumorfismo); se adapta al tema */
+  .card {
     width: 190px;
     height: 254px;
     border-radius: 50px;
@@ -24,25 +85,26 @@
     align-items: center;
     justify-content: center;
     transition: all 0.3s ease;
+    background: var(--page);
+    box-shadow: 20px 20px 60px rgb(0 0 0 / 0.12), -20px -20px 60px #ffffff;
+    border: 1px solid var(--edge);
   }
 
-  .card-dark:hover,
-  .card-light:hover {
+  .dark .card {
+    box-shadow: 10px 10px 20px #0b0b0b, -8px -8px 20px #232323;
+  }
+
+  .card:hover {
     transform: scale(1.05);
     cursor: pointer;
   }
+}
 
-  /* Neumorfismo claro: el gris claro es clave para que se vea el relieve */
-  .card-light {
-    background: #e0e0e0;
-    box-shadow: 20px 20px 60px #bebebe, -20px -20px 60px #ffffff;
-    border: 1px solid #ececec;
-  }
-
-  /* Neumorfismo oscuro (fondo #171717) */
-  .card-dark {
-    background: #171717;
-    box-shadow: 10px 10px 20px #0b0b0b, -8px -8px 20px #232323;
-    border: 1px solid #1f1f1f;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
