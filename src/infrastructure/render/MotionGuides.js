@@ -46,6 +46,12 @@ export class MotionGuides {
         scene.add(this.group);
     }
 
+    /** Muestra u oculta la recta de rotación y su punto. */
+    setLineVisible(visible) {
+        this.rotationLine.visible = visible;
+        this.pivotMarker.visible = visible;
+    }
+
     /** @param {'light' | 'dark'} theme */
     setTheme(theme) {
         const colors = COLORS[theme] ?? COLORS.dark;

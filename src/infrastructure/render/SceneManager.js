@@ -11,18 +11,27 @@ const INITIAL_TARGET = new THREE.Vector3(0, 0, 0);
  * dentro de un contenedor del DOM. El canvas se adapta al tamaño del contenedor.
  */
 export class SceneManager {
-    /** @param {HTMLElement} container Elemento donde se inserta el canvas. */
-    constructor(container) {
+    /**
+     * @param {HTMLElement} container Elemento donde se inserta el canvas.
+     * @param {object} [options]
+     * @param {boolean} [options.interactive] false: el usuario no mueve la cámara (ratón ni teclado),
+     *   p. ej. en la historia con scroll, donde la rueda del ratón debe desplazar la página.
+     * @param {THREE.Vector3} [options.cameraPosition] Posición inicial de la cámara.
+     * @param {THREE.Vector3} [options.target] Punto al que mira la cámara.
+     */
+    constructor(container, { interactive = true, cameraPosition = INITIAL_CAMERA_POSITION, target = INITIAL_TARGET } = {}) {
         if (!container) throw new Error('SceneManager: no se encontró el contenedor del canvas.');
 
         this.container = container;
         this.scene = new THREE.Scene();
         this.updateCallbacks = new Set();
+        this.initialCameraPosition = cameraPosition.clone();
+        this.initialTarget = target.clone();
 
         const { width, height } = this.#getSize();
 
         this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-        this.camera.position.copy(INITIAL_CAMERA_POSITION);
+        this.camera.position.copy(this.initialCameraPosition);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         this.renderer.setPixelRatio(window.devicePixelRatio);
@@ -39,12 +48,15 @@ export class SceneManager {
         // Permite girar (arrastrar), hacer zoom (rueda) y desplazar la cámara
         this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
         this.orbitControls.enableDamping = true;
-        this.orbitControls.target.copy(INITIAL_TARGET);
+        this.orbitControls.target.copy(this.initialTarget);
+        this.orbitControls.enabled = interactive;
 
         // W/A/S/D/Q/E para moverse por la escena, R para volver a la vista inicial
-        this.keyboard = new KeyboardNavigation(this.camera, this.orbitControls, this.renderer.domElement, {
-            onReset: () => this.resetView(),
-        });
+        this.keyboard = interactive
+            ? new KeyboardNavigation(this.camera, this.orbitControls, this.renderer.domElement, {
+                onReset: () => this.resetView(),
+            })
+            : null;
 
         // Mantiene la relación de aspecto correcta cuando cambia el tamaño del contenedor
         this.resizeObserver = new ResizeObserver(() => this.#resize());
@@ -73,8 +85,8 @@ export class SceneManager {
 
     /** Vuelve la cámara a la posición y orientación iniciales. */
     resetView() {
-        this.camera.position.copy(INITIAL_CAMERA_POSITION);
-        this.orbitControls.target.copy(INITIAL_TARGET);
+        this.camera.position.copy(this.initialCameraPosition);
+        this.orbitControls.target.copy(this.initialTarget);
         this.orbitControls.update();
     }
 
@@ -82,7 +94,7 @@ export class SceneManager {
     dispose() {
         this.renderer.setAnimationLoop(null);
         this.orbitControls.dispose();
-        this.keyboard.dispose();
+        this.keyboard?.dispose();
         this.resizeObserver.disconnect();
         this.renderer.dispose();
         this.renderer.domElement.remove();
@@ -115,7 +127,7 @@ export class SceneManager {
         const delta = this.clock.getDelta();
         const elapsed = this.clock.elapsedTime;
         for (const callback of this.updateCallbacks) callback(delta, elapsed);
-        this.keyboard.update(delta);
+        this.keyboard?.update(delta);
         this.orbitControls.update();
         this.renderer.render(this.scene, this.camera);
     }
