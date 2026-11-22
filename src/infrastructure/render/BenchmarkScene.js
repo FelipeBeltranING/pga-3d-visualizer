@@ -4,14 +4,39 @@ import benchmarkMotion from './shaders/benchmarkMotion.glsl';
 import { writeMatrix, writeMotor, FLOATS_PER_INSTANCE } from '../../core/RigidMotionMath.js';
 
 /**
- * Los tres métodos que compara el laboratorio. Todos producen EXACTAMENTE el mismo movimiento:
+ * Los cuatro métodos que compara el laboratorio. Todos producen EXACTAMENTE el mismo movimiento:
  * cada figura gira alrededor de su propio eje y oscila en vertical.
+ * A contra B: matrices contra motores, calculados en la CPU.
+ * D contra C: matrices contra motores, calculados en la GPU.
  */
 export const METHODS = Object.freeze({
-    matrix: 'matrix', //   A. La CPU calcula una matriz 4×4 por figura (lo normal en Three.js)
-    cpuMotor: 'cpu-motor', // B. La CPU calcula un motor PGA por figura
-    gpuMotor: 'gpu-motor', // C. La GPU calcula el motor de cada figura a partir del tiempo
+    matrix: 'matrix', //        A. La CPU calcula una matriz 4×4 por figura (lo normal en Three.js)
+    cpuMotor: 'cpu-motor', //   B. La CPU calcula un motor PGA por figura
+    gpuMotor: 'gpu-motor', //   C. La GPU calcula el motor de cada figura a partir del tiempo
+    gpuMatrix: 'gpu-matrix', // D. La GPU calcula la matriz de cada figura a partir del tiempo
 });
+
+/** Métodos en los que la GPU calcula todo y la CPU solo envía el tiempo. */
+const GPU_COMPUTED = new Set([METHODS.gpuMotor, METHODS.gpuMatrix]);
+
+/** Código que reemplaza la normal y la posición de cada vértice (métodos B, C y D). */
+const VERTEX_CODE = {
+    [METHODS.cpuMotor]: {
+        define: 'PGA_CPU_MOTORS',
+        normal: 'vec3 objectNormal = pgaApplyDirectionM(aMotorRotor, normal);',
+        position: 'vec3 transformed = pgaApplyPointM(aMotorRotor, aMotorIdeal, position);',
+    },
+    [METHODS.gpuMotor]: {
+        define: 'PGA_GPU_MOTORS',
+        normal: 'vec4 pgaR; vec4 pgaD; pgaSpinMotor(pgaR, pgaD);\nvec3 objectNormal = pgaApplyDirectionM(pgaR, normal);',
+        position: 'vec3 transformed = pgaApplyPointM(pgaR, pgaD, position);',
+    },
+    [METHODS.gpuMatrix]: {
+        define: 'MATRIX_GPU',
+        normal: 'mat4 spinM = spinMatrix();\nvec3 objectNormal = mat3(spinM) * normal;',
+        position: 'vec3 transformed = (spinM * vec4(position, 1.0)).xyz;',
+    },
+};
 
 export const FIGURES = Object.freeze({
     icosahedron: { name: 'Icosaedro', make: () => new THREE.IcosahedronGeometry(0.45) },
@@ -60,14 +85,14 @@ const createParams = (count) => {
 const triangleCount = (geometry) =>
     (geometry.index ? geometry.index.count : geometry.getAttribute('position').count) / 3;
 
-/** Material Lambert (el mismo en los tres métodos) con el código de vértices de cada método. */
+/** Material Lambert (el mismo en todos los métodos) con el código de vértices de cada método. */
 const createMaterial = (method, timeUniform) => {
     const material = new THREE.MeshLambertMaterial({ color: COLOR });
     if (method === METHODS.matrix) return material; // Three.js ya aplica instanceMatrix
 
-    const cpu = method === METHODS.cpuMotor;
+    const code = VERTEX_CODE[method];
     material.defines = {
-        [cpu ? 'PGA_CPU_MOTORS' : 'PGA_GPU_MOTORS']: '',
+        [code.define]: '',
         BOB_AMPLITUDE: BOB.amplitude.toFixed(4),
         BOB_FREQUENCY: BOB.frequency.toFixed(4),
     };
@@ -75,12 +100,8 @@ const createMaterial = (method, timeUniform) => {
         shader.uniforms.uTime = timeUniform;
         shader.vertexShader = shader.vertexShader
             .replace('#include <common>', `#include <common>\n${pgaMotorCore}\n${benchmarkMotion}`)
-            .replace('#include <beginnormal_vertex>', cpu
-                ? 'vec3 objectNormal = pgaApplyDirectionM(aMotorRotor, normal);'
-                : 'vec4 pgaR; vec4 pgaD; pgaSpinMotor(pgaR, pgaD);\nvec3 objectNormal = pgaApplyDirectionM(pgaR, normal);')
-            .replace('#include <begin_vertex>', cpu
-                ? 'vec3 transformed = pgaApplyPointM(aMotorRotor, aMotorIdeal, position);'
-                : 'vec3 transformed = pgaApplyPointM(pgaR, pgaD, position);');
+            .replace('#include <beginnormal_vertex>', code.normal)
+            .replace('#include <begin_vertex>', code.position);
     };
     material.customProgramCacheKey = () => `benchmark-${method}`;
     return material;
@@ -126,6 +147,7 @@ export class BenchmarkScene {
             [METHODS.matrix]: count * FLOATS_PER_INSTANCE.matrix * 4,
             [METHODS.cpuMotor]: count * FLOATS_PER_INSTANCE.motor * 4,
             [METHODS.gpuMotor]: 4, // solo el uniform del tiempo
+            [METHODS.gpuMatrix]: 4,
         }[method];
         return { triangles: this.trianglesPerFigure * count, bytesPerFrame };
     }
@@ -140,7 +162,7 @@ export class BenchmarkScene {
         const p = this.instances.params;
         const out = this.data;
 
-        if (method === METHODS.gpuMotor) {
+        if (GPU_COMPUTED.has(method)) {
             this.timeUniform.value = t;
         } else {
             // Un ciclo por método (no una función compartida): así el motor de JavaScript optimiza

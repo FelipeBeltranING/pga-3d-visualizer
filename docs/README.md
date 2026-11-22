@@ -53,7 +53,7 @@ npm run models  # regenerar las figuras de prueba de public/models/
 │       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
-│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 3 métodos
+│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 4 métodos
 │       │   └── shaders/
 │       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
 │       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
@@ -96,7 +96,7 @@ cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra 
 
 ## Laboratorio de rendimiento
 
-Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con tres
+Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con cuatro
 métodos que producen **exactamente el mismo movimiento** y usan el mismo material:
 
 | Método | Quién calcula | Datos CPU → GPU por frame |
@@ -104,14 +104,20 @@ métodos que producen **exactamente el mismo movimiento** y usan el mismo materi
 | A. Matrices (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
 | B. Motores PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
 | C. Motores PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+| D. Matrices (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+
+Se comparan de a pares para cambiar una sola cosa a la vez: **A contra B** (matrices contra motores
+en la CPU) y **D contra C** (matrices contra motores en la GPU). Así se distingue cuánto aporta
+usar la GPU y cuánto aporta PGA.
 
 - Las fórmulas de A y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
   pruebas las comparan con ganja.js: usar ganja.js por figura haría perder a PGA por la librería.
-- "Medir los 3 métodos" descarta 1 s de calentamiento y mide 4 s de cada uno: FPS, ms por frame,
+- "Medir los 4 métodos" descarta 1 s de calentamiento y mide 4 s de cada uno: FPS, ms por frame,
   peor frame (p95) y ms de CPU. Los resultados se pueden copiar o descargar en CSV.
 - Para medir bien: ventana visible (si la pestaña está en segundo plano el navegador limita los
-  FPS), sin mover la cámara y con el mismo tamaño de ventana. Los FPS no pasan de la frecuencia
-  de la pantalla: si los tres llegan al tope, hay que subir la cantidad de figuras.
+  FPS), sin mover la cámara, con el mismo tamaño de ventana y, en portátiles, con el cargador
+  conectado. Los FPS no pasan de la frecuencia
+  de la pantalla: si todos llegan al tope, hay que subir la cantidad de figuras.
 
 ## Tema claro y oscuro
 

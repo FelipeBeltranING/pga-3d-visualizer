@@ -1,13 +1,16 @@
 // ---------------------------------------------------------------------------
-// Laboratorio de rendimiento: código de vértices para los dos métodos PGA.
+// Laboratorio de rendimiento: código de vértices de los métodos B, C y D.
+// (El método A usa el camino normal de Three.js: instanceMatrix.)
 // Requiere pgaMotorCore.glsl antes de este código.
 //
-// Método B (PGA_CPU_MOTORS): la CPU calcula un motor por figura en cada frame y lo envía
-// como atributo por instancia (8 números).
+// B (PGA_CPU_MOTORS): la CPU calcula un motor por figura en cada frame y lo envía
+//   como atributo por instancia (8 números).
 //
-// Método C (PGA_GPU_MOTORS): la CPU envía una sola vez los datos fijos de cada figura
-// (centro, eje, velocidad, fase) y en cada frame solo el tiempo. La GPU construye el motor
-// con las mismas fórmulas que writeMotor (src/core/RigidMotionMath.js) y lo aplica.
+// C (PGA_GPU_MOTORS) y D (MATRIX_GPU): la CPU envía una sola vez los datos fijos de cada
+//   figura (centro, eje, velocidad, fase) y en cada frame solo el tiempo. La GPU construye
+//   la transformación de cada figura con las mismas fórmulas que la CPU
+//   (src/core/RigidMotionMath.js): un motor PGA en C, una matriz 4×4 en D.
+//   Así C contra D compara PGA y matrices con el cálculo en el mismo lugar.
 // ---------------------------------------------------------------------------
 
 #ifdef PGA_CPU_MOTORS
@@ -15,19 +18,29 @@ attribute vec4 aMotorRotor; // (s, e12, e13, e23)
 attribute vec4 aMotorIdeal; // (e01, e02, e03, e0123)
 #endif
 
-#ifdef PGA_GPU_MOTORS
+#if defined(PGA_GPU_MOTORS) || defined(MATRIX_GPU)
 attribute vec3 aCenter;
 attribute vec3 aAxis;  // unitario
 attribute vec2 aSpin;  // (velocidad angular, fase)
 uniform float uTime;
 
-// Mismo movimiento que en la CPU: girar θ = w·t + φ alrededor de aAxis y trasladar al centro,
-// con una oscilación vertical. Devuelve el motor M = T·R en (R, D).
-void pgaSpinMotor(out vec4 R, out vec4 D) {
-    float angle = aSpin.x * uTime + aSpin.y;
-    vec3 t = aCenter + vec3(0.0, BOB_AMPLITUDE * sin(BOB_FREQUENCY * uTime + aSpin.y), 0.0);
+// El movimiento de cada figura: girar θ = w·t + φ alrededor de aAxis y trasladar al centro,
+// con una oscilación vertical
+float spinAngle() {
+    return aSpin.x * uTime + aSpin.y;
+}
 
-    float h = 0.5 * angle;
+vec3 spinTranslation() {
+    return aCenter + vec3(0.0, BOB_AMPLITUDE * sin(BOB_FREQUENCY * uTime + aSpin.y), 0.0);
+}
+#endif
+
+#ifdef PGA_GPU_MOTORS
+// Motor M = T·R en (R, D), igual que writeMotor
+void pgaSpinMotor(out vec4 R, out vec4 D) {
+    float h = 0.5 * spinAngle();
+    vec3 t = spinTranslation();
+
     float sn = sin(h);
     float s = cos(h);
     float r12 = -sn * aAxis.z;
@@ -41,6 +54,29 @@ void pgaSpinMotor(out vec4 R, out vec4 D) {
         s * d.y + d.x * r12 - d.z * r23,
         s * d.z + d.x * r13 + d.y * r23,
         d.x * r23 - d.y * r13 + d.z * r12
+    );
+}
+#endif
+
+#ifdef MATRIX_GPU
+// Matriz 4×4 desde el cuaternión q = (eje·sin(θ/2), cos(θ/2)) y la traslación, igual que writeMatrix
+mat4 spinMatrix() {
+    float h = 0.5 * spinAngle();
+    vec3 t = spinTranslation();
+
+    float sn = sin(h);
+    float x = aAxis.x * sn, y = aAxis.y * sn, z = aAxis.z * sn, w = cos(h);
+    float x2 = x + x, y2 = y + y, z2 = z + z;
+    float xx = x * x2, xy = x * y2, xz = x * z2;
+    float yy = y * y2, yz = y * z2, zz = z * z2;
+    float wx = w * x2, wy = w * y2, wz = w * z2;
+
+    // GLSL arma las matrices por columnas, igual que el Float32Array de writeMatrix
+    return mat4(
+        1.0 - (yy + zz), xy + wz, xz - wy, 0.0,
+        xy - wz, 1.0 - (xx + zz), yz + wx, 0.0,
+        xz + wy, yz - wx, 1.0 - (xx + yy), 0.0,
+        t.x, t.y, t.z, 1.0
     );
 }
 #endif

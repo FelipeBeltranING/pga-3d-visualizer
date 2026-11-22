@@ -18,6 +18,10 @@ export const METHOD_INFO = {
         letter: 'C', name: 'Motores PGA (GPU)',
         detail: 'La GPU construye el motor de cada figura a partir del tiempo: la CPU solo envía 1 número.',
     },
+    'gpu-matrix': {
+        letter: 'D', name: 'Matrices (GPU)',
+        detail: 'La GPU construye la matriz de cada figura a partir del tiempo. Es el control de C: mismo lugar, otra matemática.',
+    },
 };
 
 const fieldTitle = (text) => `<legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-rotor">${text}</legend>`;
@@ -76,7 +80,7 @@ const panel = (figures) => `
     ${fieldTitle('Medición')}
     <button type="button" data-action="measure"
       class="w-full rounded-lg bg-rotor py-2.5 text-sm font-semibold text-page transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
-      Medir los 3 métodos
+      Medir los 4 métodos
     </button>
     <p data-status class="min-h-5 text-xs text-subtle" role="status" aria-live="polite"></p>
   </fieldset>
@@ -115,7 +119,7 @@ const results = `
           </tr>
         </thead>
         <tbody data-results class="font-mono text-fg">
-          <tr><td colspan="8" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir los 3 métodos".</td></tr>
+          <tr><td colspan="8" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir los 4 métodos".</td></tr>
         </tbody>
       </table>
     </div>
@@ -125,21 +129,22 @@ const explanation = `
   <section class="mt-6 grid gap-4 md:grid-cols-3">
     <article class="rounded-2xl border border-edge bg-panel p-5">
       <h3 class="mb-2 font-semibold text-fg">Qué se compara</h3>
-      <p class="text-sm text-muted">Las tres opciones mueven las figuras exactamente igual (mismo eje, ángulo y
-      oscilación) con el mismo material. Solo cambia <strong class="text-fg">quién calcula</strong> la transformación
-      y <strong class="text-fg">cuántos datos</strong> viajan de la CPU a la GPU en cada frame.</p>
+      <p class="text-sm text-muted">Los cuatro métodos mueven las figuras exactamente igual (mismo eje, ángulo y
+      oscilación) con el mismo material. Se comparan de a pares para cambiar una sola cosa a la vez:
+      <strong class="text-fg">A contra B</strong> (matrices contra motores en la CPU) y
+      <strong class="text-fg">D contra C</strong> (matrices contra motores en la GPU).</p>
     </article>
     <article class="rounded-2xl border border-edge bg-panel p-5">
       <h3 class="mb-2 font-semibold text-fg">Qué esperar</h3>
-      <p class="text-sm text-muted">Aplicar un motor o una matriz a un vértice cuesta casi lo mismo en la GPU.
-      La diferencia está en los datos: B envía la mitad que A, y C casi nada porque la GPU calcula todo.
-      Con muchas figuras, C debería ganar con claridad.</p>
+      <p class="text-sm text-muted">Con muchas figuras, C y D deberían superar con claridad a A y B: la CPU deja de
+      calcular y casi no envía datos. Entre C y D la diferencia debería ser pequeña, porque en la GPU aplicar un motor
+      o una matriz cuesta casi lo mismo. Así se separa cuánto aporta <em>usar la GPU</em> y cuánto aporta <em>PGA</em>.</p>
     </article>
     <article class="rounded-2xl border border-edge bg-panel p-5">
       <h3 class="mb-2 font-semibold text-fg">Cómo medir bien</h3>
-      <p class="text-sm text-muted">Los FPS no pasan de la frecuencia de tu pantalla (60, 120, 144 Hz): si los tres
+      <p class="text-sm text-muted">Los FPS no pasan de la frecuencia de tu pantalla (60, 120, 144 Hz): si todos los
       métodos llegan al tope, sube la cantidad de figuras. Cierra otras pestañas, no muevas la cámara mientras
-      mide y compara con el mismo tamaño de ventana.</p>
+      mide, compara con el mismo tamaño de ventana y, en portátiles, mide con el cargador conectado.</p>
     </article>
   </section>`;
 

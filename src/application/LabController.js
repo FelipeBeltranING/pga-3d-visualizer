@@ -6,7 +6,7 @@ import { METHOD_INFO } from '../infrastructure/ui/pages/LabPage.js';
 const WARMUP_SECONDS = 1; // se descarta: compilación de shaders, reserva de memoria...
 const MEASURE_SECONDS = 4;
 const LIVE_WINDOW_SECONDS = 0.5;
-const METHOD_ORDER = [METHODS.matrix, METHODS.cpuMotor, METHODS.gpuMotor];
+const METHOD_ORDER = [METHODS.matrix, METHODS.cpuMotor, METHODS.gpuMotor, METHODS.gpuMatrix];
 
 const formatBytes = (bytes) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -29,7 +29,7 @@ const gpuName = (renderer) => {
 
 /**
  * Laboratorio de rendimiento: anima N figuras con el método elegido, muestra estadísticas
- * en vivo y mide los tres métodos en las mismas condiciones.
+ * en vivo y mide los cuatro métodos en las mismas condiciones.
  */
 export class LabController {
     /** @param {HTMLElement} root Elemento que contiene la página del laboratorio. */
@@ -188,7 +188,7 @@ export class LabController {
     #renderResults() {
         const body = this.$('[data-results]');
         if (this.results.length === 0) {
-            body.innerHTML = '<tr><td colspan="8" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir los 3 métodos".</td></tr>';
+            body.innerHTML = '<tr><td colspan="8" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir los 4 métodos".</td></tr>';
             return;
         }
         // Mejor FPS de cada grupo (misma cantidad y figura) para resaltarlo
