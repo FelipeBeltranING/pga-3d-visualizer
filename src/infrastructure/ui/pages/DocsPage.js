@@ -1,0 +1,38 @@
+// Página de documentación: los diagramas del proyecto y el README, con un índice lateral.
+import { renderMarkdown } from '../markdownView.js';
+
+/**
+ * @param {{ title: string, markdown: string, idPrefix: string }[]} documents
+ *   Cada documento se muestra como una sección; su título # pasa a ser ## en la página.
+ */
+export const docsPage = (documents) => {
+    const rendered = documents.map((doc) => ({
+        ...doc,
+        ...renderMarkdown(doc.markdown, { idPrefix: doc.idPrefix, headingOffset: 1 }),
+    }));
+
+    const toc = rendered.map(({ headings }) => `
+      <ul class="space-y-1">
+        ${headings.filter((h) => h.depth <= 3).map((h) => `
+          <li class="${h.depth === 3 ? 'pl-3' : 'pt-2 font-semibold text-fg'}">
+            <a href="#${h.id}" class="block rounded px-2 py-1 hover:bg-chip ${h.depth === 3 ? 'text-muted' : ''}">${h.text}</a>
+          </li>`).join('')}
+      </ul>`).join('');
+
+    return `
+      <main id="main" class="mx-auto grid w-full max-w-[1400px] gap-8 px-4 pb-16 pt-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <nav aria-label="Índice de la documentación"
+          class="text-sm lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100vh-var(--header-h)-2rem)] lg:self-start lg:overflow-y-auto">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-rotor">Documentación</p>
+          ${toc}
+        </nav>
+        <div class="min-w-0 space-y-16">
+          <div>
+            <h1 class="text-3xl font-bold text-fg">Documentación</h1>
+            <p class="mt-2 max-w-3xl text-muted">Los diagramas del sistema y el README del repositorio. Se generan a partir de
+            los archivos <code>docs/DIAGRAMAS.md</code> y <code>docs/README.md</code>, así que siempre coinciden con el código.</p>
+          </div>
+          ${rendered.map(({ html }) => `<article class="doc-content">${html}</article>`).join('')}
+        </div>
+      </main>`;
+};

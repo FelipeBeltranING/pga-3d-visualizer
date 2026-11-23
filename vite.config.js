@@ -15,6 +15,7 @@ export default defineConfig({
                 visualizer: page('visualizer.html'),
                 lab: page('laboratorio.html'),
                 experiments: page('experimentos.html'),
+                docs: page('documentacion.html'),
             },
         },
     },

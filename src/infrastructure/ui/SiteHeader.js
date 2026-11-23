@@ -9,7 +9,7 @@ const PAGES = [
     { id: 'visualizer', label: 'Visualizador', href: `${BASE}visualizer.html` },
     { id: 'lab', label: 'Laboratorio', href: `${BASE}laboratorio.html` },
     { id: 'experiments', label: 'Experimentos', href: `${BASE}experimentos.html` },
-    { id: 'docs', label: 'Documentación', ready: false },
+    { id: 'docs', label: 'Documentación', href: `${BASE}documentacion.html` },
 ];
 
 // Logo: un cubo, la recta de rotación L (discontinua) y el giro del rotor R
