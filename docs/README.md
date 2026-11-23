@@ -24,36 +24,175 @@ npm run models  # regenerar las figuras de prueba de public/models/
 ## Estructura
 
 ```
-├── index.html                     # Punto de entrada de Vite
-├── style.css                      # Tailwind v4 + estilos propios (tarjetas)
-├── vite.config.js                 # Plugins: Tailwind y GLSL
+├── index.html                     # Página de inicio
+├── visualizer.html                # Página del visualizador
+├── laboratorio.html               # Laboratorio de rendimiento
+├── experimentos.html              # Experimentos: ventajas de PGA
+├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
+├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
 ├── public/                        # Archivos estáticos servidos tal cual
 │   ├── models/                # cube.glb (Blender) + figuras de prueba generadas
 │   └── textures/texture.jpg
 ├── src/
-│   ├── main.js                    # Arranque: pinta la UI e inicia la app
+│   ├── entries/                   # Arranque de cada página (home.js, visualizer.js)
 │   ├── application/
-│   │   ├── AppController.js       # Controles → motor (CPU) → GPU; cambia figura y color
+│   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
+│   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
+│   │   ├── LabController.js       # Laboratorio: estadísticas en vivo, medición y CSV
+│   │   ├── ExperimentsController.js # Experimentos: cilindros, cubos y gráficas
+│   │   ├── driftWorker.js         # Simulación de deriva en un hilo aparte (Web Worker)
+│   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
 │   │   │                          # empaquetado del motor para la GPU
-│   │   └── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
+│   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
+│   │   ├── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
+│   │   └── experiments/           # skinning.js (torsión) y drift.js (error acumulado)
 │   └── infrastructure/
 │       ├── render/
-│       │   ├── SceneManager.js    # Escena, cámara orbital, luces, ejes y rejilla
+│       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
+│       │   ├── ReferenceAxes.js   # Ejes X/Y/Z (rojo/verde/azul) con etiquetas y rejilla
+│       │   ├── KeyboardNavigation.js # Moverse con W/A/S/D/Q/E
 │       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
 │       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
 │       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
-│       │   └── shaders/pgaMotor.glsl # Aplica el motor a vértices y normales en la GPU
+│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 5 métodos
+│       │   ├── ExperimentScenes.js # Experimentos: cilindros torcidos y cubos con deriva
+│       │   └── shaders/
+│       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
+│       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
+│       │       └── benchmarkMotion.glsl  # Motor por figura: desde la CPU o calculado en la GPU
 │       └── ui/
-│           ├── DomManager.js      # Maquetación de la página
+│           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
+│           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
+│           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
+│           ├── lineChart.js       # Gráfica de líneas SVG accesible (leyenda, tooltip, tabla)
+│           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
 │   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
 └── tests/
-    └── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
+    ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
+    ├── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
+    └── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
 ```
+
+## Páginas
+
+| Página | Archivo | Contenido |
+|---|---|---|
+| Inicio | `index.html` | Portada, público del proyecto, **historia contada con scroll**, tecnologías y equipo |
+| Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
+| Laboratorio | `laboratorio.html` | Comparación de rendimiento: matrices vs motores PGA con miles de figuras |
+| Experimentos | `experimentos.html` | Torsión al doblar y error acumulado: ventajas de PGA que se ven y se miden |
+| Documentación | *(próximamente)* | README y diagramas dentro del sitio |
+
+Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
+`build.rolldownOptions.input` en `vite.config.js` y a `PAGES` en `SiteHeader.js`.
+
+## Historia con scroll (inicio)
+
+La escena 3D queda fija mientras se recorren 6 pasos: punto, recta, rotor, motor, rotación
+alrededor de cualquier recta y movimiento helicoidal (tornillo). El avance del scroll dentro de
+cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra los valores en vivo.
+
+- Para cambiar textos o animaciones: `src/application/story/steps.js`. Cada paso define
+  `scene(t)` con t entre 0 y 1; el final de un paso debe coincidir con el inicio del siguiente.
+- El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (ganja.js), con el mismo motor.
+- Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
+
+## Laboratorio de rendimiento
+
+Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con cinco
+métodos que producen **exactamente el mismo movimiento** y usan el mismo material:
+
+| Método | Quién calcula | Datos CPU → GPU por frame |
+|---|---|---|
+| A. Matriz 4×4 (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
+| E. Matriz 3×4 (CPU) | La CPU, la matriz sin la fila (0, 0, 0, 1) | 48 bytes por figura |
+| B. Motor PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
+| D. Matriz (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+| C. Motor PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+
+Se comparan cambiando una sola cosa a la vez: **A, E y B** (representaciones calculadas en la CPU)
+y **D contra C** (matriz contra motor, calculados en la GPU). Así se distingue cuánto aporta usar
+la GPU y cuánto aporta PGA.
+
+**Modo "Solo transferencia"** (apagar "Recalcular cada frame"): las transformaciones se calculan una
+vez y en cada frame solo se reenvían a la GPU, como si llegaran de un motor de física o de la red.
+Así se mide únicamente el costo de mover datos, que es donde importa el tamaño de cada
+representación. C y D sirven de referencia (lo que cuesta solo dibujar). Conviene usar icosaedros
+y muchas figuras para que dibujar pese poco.
+
+**Rondas**: con 3 o 5 rondas, el orden de los métodos cambia en cada una (la ronda r empieza por el
+método r) y la tabla muestra promedio ± desviación estándar. Una desviación grande indica una
+medición poco confiable.
+
+Sobre el tamaño, con honestidad: el motor ocupa la mitad que una matriz 4×4, pero dos tercios de una
+3×4, y lo mismo que un cuaternión dual (que también usa 8 números). Su ventaja de tamaño es real
+frente a lo habitual en gráficos (4×4 o 3×4); las demás ventajas de PGA son de expresividad: una
+sola fórmula para puntos, rectas y planos, y rotaciones alrededor de cualquier recta.
+
+- Las fórmulas de A, E y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
+  pruebas las comparan con ganja.js: usar ganja.js por figura haría perder a PGA por la librería.
+- "Medir todos los métodos" descarta 1 s de calentamiento y mide 4 s de cada uno por ronda: FPS,
+  ms por frame, peor frame (p95), ms de CPU y velocidad de envío a la GPU. Los resultados se
+  pueden copiar o descargar en CSV.
+- Para medir bien: ventana visible (si la pestaña está en segundo plano el navegador limita los
+  FPS), sin mover la cámara, con el mismo tamaño de ventana y, en portátiles, con el cargador
+  conectado. Los FPS no pasan de la frecuencia de la pantalla: si todos llegan al tope, hay que
+  subir la cantidad de figuras.
+
+## Experimentos: ventajas de PGA
+
+En velocidad pura PGA y las matrices empatan (lo muestra el laboratorio). Estos experimentos
+miden ventajas de otro tipo, sobre la **forma** de los objetos:
+
+**1. Torsión al doblar** (`core/experiments/skinning.js`). Un cilindro con dos huesos; cada vértice
+mezcla el movimiento de ambos. Mezclar matrices ("linear blend skinning", lo habitual en videojuegos)
+no da una rotación: con 180° de torsión el centro colapsa a una línea (radio 0) y se pierde
+alrededor del 20 % del volumen. Mezclar motores PGA (equivalente a "dual quaternion skinning") y
+normalizar siempre da un movimiento rígido: el grosor se mantiene al 100 % y el volumen cerca del
+100 %. Al doblar mucho, la mezcla de motores puede abultar un poco la articulación.
+
+**2. Error acumulado** (`core/experiments/drift.js`). Se componen hasta un millón de rotaciones
+pequeñas redondeando en cada paso (float64, float32, y float16/bfloat16 simulados). Resultados:
+
+- La matriz acumula **cizalla** (en bfloat16, más de 40° tras 100 000 pasos: la figura se aplasta);
+  el rotor tiene cizalla **cero exacto** con cualquier precisión, porque todo rotor no nulo es una
+  rotación por una escala uniforme.
+- El rotor **no** es más preciso en todo: su error de escala y de orientación puede ser igual o mayor
+  (en float32 su escala deriva más que la de la matriz). La ventaja es que su error es de un solo
+  tipo, inofensivo para la forma y fácil de corregir.
+- Corregir: normalizar un rotor (1 raíz) es algo más rápido que ortonormalizar una matriz
+  (Gram-Schmidt, 2 raíces): entre 1.2 y 1.8 veces en nuestras pruebas, ambos sin crear objetos.
+
+Las gráficas usan una paleta validada para daltonismo y contraste en ambos temas (azul = PGA,
+naranja = matrices), con leyenda, etiquetas directas y tabla con los datos.
+
+## Tema claro y oscuro
+
+El botón del encabezado cambia el tema en todo el sitio. La primera vez se usa el del sistema
+operativo; después se recuerda el elegido (`localStorage`). Los colores están definidos por su
+función en `style.css` (`bg-panel`, `text-fg`, `border-edge`, `text-rotor`, `text-recta`,
+`text-traslador`...), así que un componente nuevo se adapta solo a los dos temas.
+La escena 3D también cambia: rejilla, ejes y guías usan tonos que contrastan con cada fondo.
+
+## Controles del visor
+
+| Acción | Control |
+|---|---|
+| Girar la cámara | Arrastrar con el ratón |
+| Zoom | Rueda del ratón |
+| Desplazar la cámara | Clic derecho y arrastrar |
+| Moverse por la escena | Clic en el visor y luego W / A / S / D |
+| Bajar / subir | Q / E |
+| Moverse más rápido | Mantener Shift |
+| Volver a la vista inicial | R |
+
+Los ejes siguen la convención habitual: **X rojo, Y verde, Z azul**. La recta de rotación `L`
+es la línea ámbar discontinua y la flecha rosa es la traslación.
 
 ## Figuras
 

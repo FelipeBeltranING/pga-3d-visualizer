@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 
-const LINE_COLOR = 0xfbbf24; // ámbar: recta de rotación L
-const TRANSLATION_COLOR = 0xf472b6; // rosa: vector de traslación t
+// Ámbar: recta de rotación L. Rosa: vector de traslación t. (Mismos colores que el panel.)
+const COLORS = {
+    dark: { line: 0xfbbf24, translation: 0xf472b6 },
+    light: { line: 0xd97706, translation: 0xdb2777 },
+};
+const LINE_COLOR = COLORS.dark.line;
+const TRANSLATION_COLOR = COLORS.dark.translation;
 const LINE_HALF_LENGTH = 6;
 
 /**
@@ -16,7 +21,11 @@ export class MotionGuides {
         this.group = new THREE.Group();
 
         this.lineGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-        this.rotationLine = new THREE.Line(this.lineGeometry, new THREE.LineBasicMaterial({ color: LINE_COLOR }));
+        // Discontinua, para no confundirla con los ejes de referencia
+        this.rotationLine = new THREE.Line(
+            this.lineGeometry,
+            new THREE.LineDashedMaterial({ color: LINE_COLOR, dashSize: 0.25, gapSize: 0.15 }),
+        );
 
         this.pivotMarker = new THREE.Mesh(
             new THREE.SphereGeometry(0.08, 16, 16),
@@ -37,6 +46,20 @@ export class MotionGuides {
         scene.add(this.group);
     }
 
+    /** Muestra u oculta la recta de rotación y su punto. */
+    setLineVisible(visible) {
+        this.rotationLine.visible = visible;
+        this.pivotMarker.visible = visible;
+    }
+
+    /** @param {'light' | 'dark'} theme */
+    setTheme(theme) {
+        const colors = COLORS[theme] ?? COLORS.dark;
+        this.rotationLine.material.color.setHex(colors.line);
+        this.pivotMarker.material.color.setHex(colors.line);
+        this.translationArrow.setColor(colors.translation);
+    }
+
     /**
      * @param {object} params
      * @param {{x:number,y:number,z:number}} params.pivot Punto por el que pasa la recta de rotación.
@@ -48,6 +71,7 @@ export class MotionGuides {
         const p = new THREE.Vector3(pivot.x, pivot.y, pivot.z);
         const d = new THREE.Vector3(axis.x, axis.y, axis.z).normalize().multiplyScalar(LINE_HALF_LENGTH);
         this.lineGeometry.setFromPoints([p.clone().sub(d), p.clone().add(d)]);
+        this.rotationLine.computeLineDistances(); // necesario para que se vea discontinua
         this.pivotMarker.position.copy(p);
 
         const t = new THREE.Vector3(translation.x, translation.y, translation.z);

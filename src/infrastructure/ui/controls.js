@@ -21,7 +21,7 @@ const LIMITS = { angle: 180, distance: 3, pivot: 3 };
 const PIVOT_KEYS = ['pivotX', 'pivotY', 'pivotZ'];
 
 const axisButtons = (name) => `
-    <div class="grid grid-cols-3 gap-1 rounded-lg bg-white/5 p-1" role="radiogroup" data-group="${name}">
+    <div class="grid grid-cols-3 gap-1 rounded-lg bg-chip p-1" role="radiogroup" data-group="${name}">
         ${AXES.map((axis) => `
             <button type="button" role="radio" data-axis="${axis}"
                 class="rounded-md py-1.5 text-sm font-semibold transition-colors">${axis}</button>`).join('')}
@@ -29,60 +29,60 @@ const axisButtons = (name) => `
 
 const slider = (name, min, max, step) => `
     <input type="range" data-input="${name}" min="${min}" max="${max}" step="${step}"
-        class="w-full accent-sky-400 cursor-pointer">`;
+        class="w-full accent-sky-500 cursor-pointer">`;
 
 const appearanceSection = (figures, colors) => `
     <fieldset class="mb-5 space-y-3">
-        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-300">Figura y color</legend>
+        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-rotor">Figura y color</legend>
         <select data-input="figure" aria-label="Figura"
-            class="w-full cursor-pointer rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white">
-            ${figures.map((f) => `<option value="${f.id}" class="bg-neutral-900">${f.name}</option>`).join('')}
+            class="w-full cursor-pointer rounded-lg border border-edge bg-chip px-3 py-2 text-sm text-fg">
+            ${figures.map((f) => `<option value="${f.id}" class="bg-page">${f.name}</option>`).join('')}
         </select>
         <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
             ${colors.map((c) => `
                 <button type="button" role="radio" data-color="${c.id}" title="${c.name}" aria-label="${c.name}"
                     style="background:${c.hex}"
-                    class="h-7 w-7 cursor-pointer rounded-full ring-offset-2 ring-offset-neutral-900 transition"></button>`).join('')}
+                    class="h-7 w-7 cursor-pointer rounded-full ring-offset-2 ring-offset-page transition"></button>`).join('')}
         </div>
     </fieldset>`;
 
 const template = (figures, colors) => `
-    <h2 class="mb-4 text-lg font-bold text-white">Controles</h2>
+    <h2 class="mb-4 text-lg font-bold text-fg">Controles</h2>
     ${appearanceSection(figures, colors)}
 
     <fieldset class="mb-5 space-y-2">
-        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-300">Rotación · rotor R</legend>
+        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-rotor">Rotación · rotor R</legend>
         ${axisButtons('axis')}
-        <label class="flex justify-between text-sm"><span>Ángulo</span><output data-output="angle" class="font-mono text-white"></output></label>
+        <label class="flex justify-between text-sm"><span>Ángulo</span><output data-output="angle" class="font-mono text-fg"></output></label>
         ${slider('angle', -LIMITS.angle, LIMITS.angle, 1)}
-        <p class="pt-2 text-sm">La recta de rotación <span class="font-mono text-amber-300">L</span> pasa por el punto:</p>
+        <p class="pt-2 text-sm">La recta de rotación <span class="font-mono text-recta">L</span> pasa por el punto:</p>
         ${PIVOT_KEYS.map((key) => `
             <label class="grid grid-cols-[1.5rem_1fr_3rem] items-center gap-2 text-sm">
                 <span class="font-mono">${key.at(-1).toLowerCase()}</span>
                 ${slider(key, -LIMITS.pivot, LIMITS.pivot, 0.1)}
-                <output data-output="${key}" class="text-right font-mono text-white"></output>
+                <output data-output="${key}" class="text-right font-mono text-fg"></output>
             </label>`).join('')}
     </fieldset>
 
     <fieldset class="mb-5 space-y-2">
-        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-pink-400">Traslación · traslador T</legend>
+        <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-traslador">Traslación · traslador T</legend>
         ${axisButtons('translationAxis')}
-        <label class="flex justify-between text-sm"><span>Distancia</span><output data-output="distance" class="font-mono text-white"></output></label>
+        <label class="flex justify-between text-sm"><span>Distancia</span><output data-output="distance" class="font-mono text-fg"></output></label>
         ${slider('distance', -LIMITS.distance, LIMITS.distance, 0.01)}
     </fieldset>
 
     <div class="mb-5 flex gap-2">
         <button type="button" data-action="animate"
-            class="flex-1 rounded-lg border border-sky-400/40 py-2 text-sm font-semibold text-sky-300 hover:bg-sky-400/10"></button>
+            class="flex-1 rounded-lg border border-rotor/40 py-2 text-sm font-semibold text-rotor hover:bg-rotor/10"></button>
         <button type="button" data-action="reset"
-            class="flex-1 rounded-lg border border-white/15 py-2 text-sm font-semibold hover:bg-white/5">Reiniciar</button>
+            class="flex-1 rounded-lg border border-edge py-2 text-sm font-semibold hover:bg-chip">Reiniciar</button>
     </div>
 
-    <div class="space-y-2 border-t border-white/10 pt-4 font-mono text-xs leading-relaxed">
-        <p><span class="text-amber-300">L</span> = <span data-readout="L" class="break-words text-white"></span></p>
-        <p><span class="text-sky-300">R</span> = <span data-readout="R" class="break-words text-white"></span></p>
-        <p><span class="text-pink-400">T</span> = <span data-readout="T" class="break-words text-white"></span></p>
-        <p><span class="text-sky-300">M</span> = T·R = <span data-readout="M" class="break-words text-white"></span></p>
+    <div class="space-y-2 border-t border-edge pt-4 font-mono text-xs leading-relaxed">
+        <p><span class="text-recta">L</span> = <span data-readout="L" class="break-words text-fg"></span></p>
+        <p><span class="text-rotor">R</span> = <span data-readout="R" class="break-words text-fg"></span></p>
+        <p><span class="text-traslador">T</span> = <span data-readout="T" class="break-words text-fg"></span></p>
+        <p><span class="text-rotor">M</span> = T·R = <span data-readout="M" class="break-words text-fg"></span></p>
     </div>`;
 
 /**
@@ -109,8 +109,8 @@ export const createControls = (container, { figures, colors, onChange, onFigureC
                 button.setAttribute('aria-checked', String(active));
                 button.classList.toggle('bg-sky-500', active);
                 button.classList.toggle('text-black', active);
-                button.classList.toggle('text-gray-300', !active);
-                button.classList.toggle('hover:bg-white/10', !active);
+                button.classList.toggle('text-muted', !active);
+                button.classList.toggle('hover:bg-chip', !active);
             });
         }
         $('[data-input="figure"]').value = state.figure;
@@ -118,7 +118,7 @@ export const createControls = (container, { figures, colors, onChange, onFigureC
             const active = button.dataset.color === state.color;
             button.setAttribute('aria-checked', String(active));
             button.classList.toggle('ring-2', active);
-            button.classList.toggle('ring-white', active);
+            button.classList.toggle('ring-fg', active);
             button.classList.toggle('opacity-60', !active);
             button.classList.toggle('hover:opacity-100', !active);
         });

@@ -1,4 +1,5 @@
 import { Vector4 } from 'three';
+import pgaMotorCore from './shaders/pgaMotorCore.glsl';
 import pgaMotorChunk from './shaders/pgaMotor.glsl';
 
 /**
@@ -49,7 +50,7 @@ export class PgaMotorEffect {
         material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, this.uniforms);
             shader.vertexShader = shader.vertexShader
-                .replace('#include <common>', `#include <common>\n${pgaMotorChunk}`)
+                .replace('#include <common>', `#include <common>\n${pgaMotorCore}\n${pgaMotorChunk}`)
                 .replace(
                     '#include <defaultnormal_vertex>',
                     `#include <defaultnormal_vertex>
