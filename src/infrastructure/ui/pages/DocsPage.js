@@ -2,13 +2,19 @@
 import { renderMarkdown } from '../markdownView.js';
 
 /**
- * @param {{ title: string, markdown: string, idPrefix: string }[]} documents
+ * @param {{ title: string, file: string, markdown: string, idPrefix: string }[]} documents
  *   Cada documento se muestra como una sección; su título # pasa a ser ## en la página.
+ *   Los enlaces de un documento a otro (p. ej. "DIAGRAMAS.md") llevan a su sección.
  */
 export const docsPage = (documents) => {
+    const options = (doc) => ({ idPrefix: doc.idPrefix, headingOffset: 1 });
+    const links = Object.fromEntries(documents.map((doc) => {
+        const first = renderMarkdown(doc.markdown, options(doc)).headings[0];
+        return [doc.file, first ? `#${first.id}` : '#main'];
+    }));
     const rendered = documents.map((doc) => ({
         ...doc,
-        ...renderMarkdown(doc.markdown, { idPrefix: doc.idPrefix, headingOffset: 1 }),
+        ...renderMarkdown(doc.markdown, { ...options(doc), links }),
     }));
 
     const toc = rendered.map(({ headings }) => `

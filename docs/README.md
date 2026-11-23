@@ -6,6 +6,9 @@ Cl(3,0,1). Las transformaciones se calculan como motores (rotor × traslador) co
 
 Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos (Unillanos).
 
+**Úsalo en el navegador, sin instalar nada:**
+<https://felipebeltraning.github.io/Interactive-3DFigure-Rotation-and-Translation-with-Projective-Geometric-Algebra/>
+
 Diagramas del sistema (módulos, clases, flujo y secuencia): [DIAGRAMAS.md](DIAGRAMAS.md), también en
 la página Documentación del sitio.
 
@@ -23,6 +26,19 @@ npm run build   # build de producción en dist/
 npm run preview # servir el build localmente
 npm run models  # regenerar las figuras de prueba de public/models/
 ```
+
+## Integración continua y publicación
+
+Dos flujos de GitHub Actions en `.github/workflows/`:
+
+- **CI** (`ci.yml`): en cada pull request y en cada push a `main` instala las dependencias,
+  corre `npm test` y hace el build. Si algo falla, el PR lo muestra en rojo.
+- **Despliegue** (`deploy.yml`): en cada push a `main` corre las pruebas, compila el sitio con la
+  ruta del repositorio (`--base=/<repositorio>/`) y lo publica en GitHub Pages. También se puede
+  lanzar a mano desde la pestaña Actions.
+
+Para que el despliegue funcione, el repositorio debe tener GitHub Pages configurado con la opción
+*Settings → Pages → Source: GitHub Actions*. Se hace una sola vez.
 
 ## Estructura
 
