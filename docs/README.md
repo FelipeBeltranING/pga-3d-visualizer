@@ -24,7 +24,7 @@ npm run dev     # servidor de desarrollo con recarga en caliente
 npm test        # pruebas del núcleo PGA (node:test)
 npm run build   # build de producción en dist/
 npm run preview # servir el build localmente
-npm run models  # regenerar las figuras de prueba de public/models/
+npm run models  # regenerar las figuras de public/models/ con Blender
 ```
 
 ## Integración continua y publicación
@@ -54,7 +54,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │   ├── README.md                  # Este documento
 │   └── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
 ├── public/                        # Archivos estáticos servidos tal cual
-│   ├── models/                # cube.glb (Blender) + figuras de prueba generadas
+│   ├── models/                # Figuras .glb, todas de Blender
 │   └── textures/texture.jpg
 ├── src/
 │   ├── entries/                   # Arranque de cada página (home, visualizer, lab, experiments, docs)
@@ -95,7 +95,8 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
-│   └── generate-models.mjs        # Genera las figuras de prueba (.glb)
+│   ├── models.mjs                 # npm run models: busca Blender y genera las figuras
+│   └── blender/figuras.py         # Script de Blender que crea y exporta las figuras (.glb)
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
     ├── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
@@ -220,10 +221,22 @@ es la línea ámbar discontinua y la flecha rosa es la traslación.
 
 ## Figuras
 
-`cube.glb` está exportado desde Blender. Las demás (esfera, toro, nudo, icosaedro y cono) son
-**provisionales**: las genera `npm run models` con la geometría de Three.js.
+Todas las figuras salen de **Blender**:
 
-Para añadir o reemplazar una figura de Blender:
+- `cube.glb` lo exportó el equipo a mano.
+- Esfera, toro, nudo, icosaedro, cono y **Suzanne** (la mona de Blender) los genera el script
+  `scripts/blender/figuras.py`. Usa primitivas, una curva con perfil circular para el nudo y
+  subdivisión para Suzanne; centra cada figura, la escala a 2 unidades y la exporta como `.glb`.
+  Suzanne es asimétrica, así que se ve claramente hacia dónde quedó orientada tras rotarla.
+
+Para regenerarlas hace falta Blender 4.1 o superior:
+
+```bash
+npm run models                                  # busca Blender en el PATH y en las rutas habituales
+BLENDER="C:\ruta\a\blender.exe" npm run models  # o indicando la ruta
+```
+
+Para añadir o reemplazar una figura de Blender a mano:
 
 1. En Blender: *Archivo → Exportar → glTF 2.0*, formato **glTF Binary (.glb)**.
    Conviene que mida unas 2 unidades (de -1 a 1, como el cubo) y que esté centrada en el origen.

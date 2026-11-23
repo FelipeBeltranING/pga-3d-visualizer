@@ -1,10 +1,12 @@
 // Opciones que puede elegir el usuario: figuras 3D (.glb en public/models/) y colores.
-// Para añadir una figura de Blender: exportarla como glTF 2.0 (.glb), copiarla a
-// public/models/ y agregar una entrada aquí. Conviene que mida unas 2 unidades
-// (como el cubo, de -1 a 1) para que todas se vean del mismo tamaño.
+// Todas las figuras salen de Blender: cube.glb exportado a mano por el equipo y las demás
+// generadas por scripts/blender/figuras.py (npm run models). Para añadir otra, exportarla como
+// glTF 2.0 (.glb), copiarla a public/models/ y agregar una entrada aquí. Conviene que mida
+// 2 unidades (como el cubo, de -1 a 1) para que todas se vean del mismo tamaño.
 
 export const FIGURES = Object.freeze([
-    { id: 'cube', name: 'Cubo', file: 'cube.glb' }, // exportado desde Blender
+    { id: 'cube', name: 'Cubo', file: 'cube.glb' },
+    { id: 'suzanne', name: 'Suzanne', file: 'suzanne.glb' }, // la mona de Blender: asimétrica, se ve hacia dónde mira
     { id: 'sphere', name: 'Esfera', file: 'sphere.glb' },
     { id: 'torus', name: 'Toro', file: 'torus.glb' },
     { id: 'torus-knot', name: 'Nudo', file: 'torus-knot.glb' },
