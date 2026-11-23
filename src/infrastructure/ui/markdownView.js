@@ -17,11 +17,13 @@ const escapeAttr = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quo
 /**
  * Convierte Markdown en HTML.
  * @param {string} markdown
- * @param {{ idPrefix?: string, headingOffset?: number }} [options]
+ * @param {{ idPrefix?: string, headingOffset?: number, links?: Record<string, string> }} [options]
  *   headingOffset baja el nivel de los títulos (p. ej. # → ##) para encajarlos en la página.
+ *   links reemplaza enlaces entre documentos del repositorio (p. ej. "DIAGRAMAS.md") por su
+ *   destino dentro del sitio, porque en la página no existen como archivos sueltos.
  * @returns {{ html: string, headings: { id: string, text: string, depth: number }[] }}
  */
-export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0 } = {}) => {
+export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0, links = {} } = {}) => {
     const headings = [];
     const marked = new Marked({
         gfm: true,
@@ -39,7 +41,8 @@ export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0 } = 
                 }
                 return false; // el resto de bloques de código, como siempre
             },
-            link({ href, title, tokens }) {
+            link({ href: original, title, tokens }) {
+                const href = links[original] ?? original;
                 const external = /^https?:\/\//.test(href);
                 const label = this.parser.parseInline(tokens);
                 return `<a href="${escapeAttr(href)}"${title ? ` title="${escapeAttr(title)}"` : ''}${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;

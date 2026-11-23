@@ -8,8 +8,8 @@ import diagrams from '../../docs/DIAGRAMAS.md?raw';
 import readme from '../../docs/README.md?raw';
 
 document.querySelector('#app').innerHTML = siteHeader('docs') + docsPage([
-    { title: 'Diagramas', markdown: diagrams, idPrefix: 'diagramas-' },
-    { title: 'README', markdown: readme, idPrefix: 'readme-' },
+    { title: 'Diagramas', file: 'DIAGRAMAS.md', markdown: diagrams, idPrefix: 'diagramas-' },
+    { title: 'README', file: 'README.md', markdown: readme, idPrefix: 'readme-' },
 ]);
 bindSiteHeader();
 bindDiagrams(document.querySelector('#main'));
