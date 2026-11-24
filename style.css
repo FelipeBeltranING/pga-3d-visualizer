@@ -84,24 +84,6 @@
 }
 
 @layer components {
-  /* Tarjeta con relieve (neumorfismo); se adapta al tema */
-  .card {
-    width: 190px;
-    height: 254px;
-    border-radius: 50px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-    background: var(--page);
-    box-shadow: 20px 20px 60px rgb(0 0 0 / 0.12), -20px -20px 60px #ffffff;
-    border: 1px solid var(--edge);
-  }
-
-  .dark .card {
-    box-shadow: 10px 10px 20px #0b0b0b, -8px -8px 20px #232323;
-  }
-
   /* Documentos Markdown dentro del sitio (README, diagramas) */
   .doc-content {
     color: var(--muted);
@@ -123,6 +105,10 @@
   .doc-content table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.9rem; }
   .doc-content th, .doc-content td { border: 1px solid var(--edge); padding: 0.4rem 0.75rem; text-align: left; }
   .doc-content th { color: var(--fg); background: var(--chip); }
+  .doc-content img { max-width: 100%; height: auto; border-radius: 0.75rem; border: 1px solid var(--edge); }
+  /* Galerías de capturas: la tabla ocupa el ancho y reparte las columnas por igual */
+  .doc-content table:has(img) { display: table; width: 100%; table-layout: fixed; }
+  .doc-content td img { width: 100%; }
   .doc-content .mermaid-diagram { margin: 0 0 1.5rem; overflow-x: auto; padding: 1rem; border-radius: 1rem; border: 1px solid var(--edge); background: var(--panel-solid); }
   .doc-content .mermaid-diagram svg { margin: 0 auto; height: auto; }
 
@@ -136,11 +122,6 @@
   .story-step.is-active [data-card] {
     opacity: 1;
     transform: none;
-  }
-
-  .card:hover {
-    transform: scale(1.05);
-    cursor: pointer;
   }
 }
 

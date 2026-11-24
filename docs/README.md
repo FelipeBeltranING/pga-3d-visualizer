@@ -1,16 +1,73 @@
-# Interactive 3D Figure Rotation and Translation with Proyective Geometric Algebra
+# 3D Geometric Visualizer · PGA
 
-Visualizador web que rota y traslada un modelo 3D usando **Álgebra Geométrica Proyectiva (PGA)**,
-Cl(3,0,1). Las transformaciones se calculan como motores (rotor × traslador) con
-[ganja.js](https://github.com/enkimute/ganja.js) y se renderizan con [Three.js](https://threejs.org/).
+**Interactive 3D Figure Rotation and Translation with Projective Geometric Algebra**
+
+Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0,1). La CPU calcula
+un **motor** de 8 números con [ganja.js](https://github.com/enkimute/ganja.js) y la GPU lo aplica
+a cada vértice en un shader de [Three.js](https://threejs.org/).
 
 Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos (Unillanos).
 
-**Úsalo en el navegador, sin instalar nada:**
-<https://felipebeltraning.github.io/Interactive-3DFigure-Rotation-and-Translation-with-Projective-Geometric-Algebra/>
+> **Pruébalo en el navegador, sin instalar nada:**
+> **<https://felipebeltraning.github.io/Interactive-3DFigure-Rotation-and-Translation-with-Projective-Geometric-Algebra/>**
 
-Diagramas del sistema (módulos, clases, flujo y secuencia): [DIAGRAMAS.md](DIAGRAMAS.md), también en
-la página Documentación del sitio.
+![Visualizador: Suzanne girando 65° alrededor de una recta que no pasa por el origen y trasladándose en X](../public/capturas/visualizador.jpg)
+
+## Qué puedes hacer
+
+- **Girar alrededor de cualquier recta**, no solo de los ejes. Eliges el eje y un punto por donde
+  pasa, y PGA lo resuelve con una sola fórmula, R = exp(−θ/2 · L).
+- **Trasladar** a lo largo de X, Y o Z, y combinar ambas cosas en un **motor** M = T · R.
+- **Elegir entre 7 figuras hechas en Blender** (cubo, Suzanne, esfera, toro, nudo, icosaedro y
+  cono) y 6 colores.
+- **Ver la matemática en vivo:** la recta L, el rotor R, el traslador T y el motor M se muestran
+  mientras mueves los controles.
+- **Aprender con una historia guiada por scroll,** medir el rendimiento con hasta 1 000 000 de
+  figuras y ver experimentos que comparan PGA con matrices.
+- **Tema claro y oscuro,** y navegación por la escena con W/A/S/D.
+
+## Recorrido por el sitio
+
+| Inicio: la historia se cuenta con el scroll | Visualizador en tema claro |
+|---|---|
+| ![Historia: un punto y una recta como elementos del álgebra](../public/capturas/historia.jpg) | ![Visualizador en tema claro con el nudo girado −110°](../public/capturas/visualizador-claro.jpg) |
+| **Laboratorio:** matrices contra motores con miles de figuras | **Experimentos:** la malla no colapsa al torcerse |
+| ![Laboratorio de rendimiento con 10 000 icosaedros](../public/capturas/laboratorio.jpg) | ![Experimento de torsión: matrices frente a motores PGA](../public/capturas/experimentos.jpg) |
+| **Documentación:** diagramas y este README dentro del sitio | **Portada** |
+| ![Diagrama de flujo del algoritmo](../public/capturas/documentacion.jpg) | ![Portada del sitio](../public/capturas/inicio.jpg) |
+
+Las capturas se generan solas desde el sitio publicado con `npm run capturas`
+(`scripts/capturas.mjs`, que usa Chrome sin ventana).
+
+## En 30 segundos: cómo funciona
+
+```text
+Controles ──► CPU (ganja.js): recta L, rotor R, traslador T, motor M = T·R   ← una vez por cambio
+                 │  8 números: (s, e12, e13, e23) y (e01, e02, e03, e0123)
+                 ▼
+          GPU (vertex shader): X' = M X M̃ en cada vértice                    ← cada frame
+```
+
+- **Un punto** es un trivector: `P = e123 − x·e023 + y·e013 − z·e012`.
+- **Una recta** es un bivector, y se mueve con el mismo sándwich que los puntos: `L = T L₀ T̃`.
+- **Rotor:** `R = exp(−θ/2 · L)`; funciona igual aunque `L` no pase por el origen.
+- **Traslador:** `T = 1 − d/2 · (eje · e0)`. **Motor:** `M = T · R`.
+
+Detalles en [Cómo funciona](#cómo-funciona) y [Convenciones PGA](#convenciones-pga). Los diagramas
+de módulos, clases, flujo y secuencia están en [DIAGRAMAS.md](DIAGRAMAS.md) y en la página
+Documentación del sitio.
+
+## Tecnologías
+
+| Pieza | Uso |
+|---|---|
+| [ganja.js](https://github.com/enkimute/ganja.js) | Álgebra geométrica PGA en la CPU |
+| [Three.js](https://threejs.org/) + GLSL | Escena 3D y shaders que aplican el motor en la GPU |
+| [Vite 8](https://vite.dev/) | Servidor de desarrollo y build de las 5 páginas |
+| [Tailwind CSS 4](https://tailwindcss.com/) | Estilos y tema claro/oscuro |
+| [Mermaid](https://mermaid.js.org/) + [marked](https://marked.js.org/) | Diagramas y README dentro del sitio |
+| [Blender](https://www.blender.org/) | Las figuras 3D (`.glb`) |
+| GitHub Actions + Pages | Pruebas en cada PR y publicación automática |
 
 ## Requisitos
 
@@ -25,6 +82,7 @@ npm test        # pruebas del núcleo PGA (node:test)
 npm run build   # build de producción en dist/
 npm run preview # servir el build localmente
 npm run models  # regenerar las figuras de public/models/ con Blender
+npm run capturas # regenerar las capturas del README desde el sitio publicado
 ```
 
 ## Integración continua y publicación
@@ -54,6 +112,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │   ├── README.md                  # Este documento
 │   └── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
 ├── public/                        # Archivos estáticos servidos tal cual
+│   ├── capturas/              # Capturas del README (npm run capturas)
 │   ├── models/                # Figuras .glb, todas de Blender
 │   └── textures/texture.jpg
 ├── src/
@@ -96,6 +155,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
 ├── scripts/
 │   ├── models.mjs                 # npm run models: busca Blender y genera las figuras
+│   ├── capturas.mjs               # npm run capturas: capturas del README con Chrome sin ventana
 │   └── blender/figuras.py         # Script de Blender que crea y exporta las figuras (.glb)
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
