@@ -141,7 +141,7 @@ const results = `
             <th class="py-2 pr-3 font-semibold">Método</th>
             <th class="py-2 pr-3 font-semibold">Modo</th>
             <th class="py-2 pr-3 font-semibold">Escena</th>
-            <th class="py-2 pr-3 text-right font-semibold">FPS</th>
+            <th class="py-2 pr-3 text-right font-semibold">FPS <span class="font-normal text-subtle">(mediana)</span></th>
             <th class="py-2 pr-3 text-right font-semibold">ms / frame</th>
             <th class="py-2 pr-3 text-right font-semibold">Peor frame (p95)</th>
             <th class="py-2 pr-3 text-right font-semibold">ms de CPU</th>
