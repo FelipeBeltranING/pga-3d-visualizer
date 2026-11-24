@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITIO = process.env.SITIO
-    ?? 'https://felipebeltraning.github.io/Interactive-3DFigure-Rotation-and-Translation-with-Projective-Geometric-Algebra/';
+    ?? 'https://felipebeltraning.github.io/pga-3d-visualizer/';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'capturas');
 const ANCHO = 1440;
 const ALTO = 900;

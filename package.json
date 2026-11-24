@@ -1,5 +1,5 @@
 {
-  "name": "interactive-3dfigure-rotation-and-translation-with-proyective-geometric-algebra",
+  "name": "pga-3d-visualizer",
   "version": "1.0.0",
   "private": true,
   "type": "module",
