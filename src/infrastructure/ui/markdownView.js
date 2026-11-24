@@ -12,6 +12,8 @@ const slug = (text) => text
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+const PUBLIC_BASE = import.meta.env?.BASE_URL ?? '/';
+
 const escapeAttr = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /**
@@ -41,8 +43,20 @@ export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0, lin
                 }
                 return false; // el resto de bloques de código, como siempre
             },
+            // Las capturas viven en public/capturas/. El README las enlaza como
+            // "../public/capturas/x.jpg" (ruta que entiende GitHub desde docs/), y el sitio las sirve
+            // en BASE_URL + "capturas/x.jpg".
+            image({ href, title, text }) {
+                const src = href.startsWith('../public/') ? `${PUBLIC_BASE}${href.slice('../public/'.length)}` : href;
+                return `<img src="${escapeAttr(src)}" alt="${escapeAttr(text)}"${title ? ` title="${escapeAttr(title)}"` : ''} loading="lazy">`;
+            },
             link({ href: original, title, tokens }) {
-                const href = links[original] ?? original;
+                // Anclas internas: GitHub usa "#cómo-funciona"; en el sitio el título lleva el
+                // prefijo del documento y un slug sin tildes ("#readme-como-funciona").
+                const anchor = original.startsWith('#')
+                    ? `#${idPrefix}${slug(decodeURIComponent(original.slice(1)).replaceAll('-', ' '))}`
+                    : null;
+                const href = links[original] ?? anchor ?? original;
                 const external = /^https?:\/\//.test(href);
                 const label = this.parser.parseInline(tokens);
                 return `<a href="${escapeAttr(href)}"${title ? ` title="${escapeAttr(title)}"` : ''}${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
