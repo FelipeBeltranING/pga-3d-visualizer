@@ -2,6 +2,7 @@
 // tecnologías y desarrolladores.
 import { LOGO } from '../SiteHeader.js';
 import { FORMULAS } from './VisualizerPage.js';
+import { BRAND_PATHS } from '../brandIcons.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -130,27 +131,88 @@ const callToAction = `
 
 // ---------- Tecnologías y desarrolladores ----------
 
-const TOOLS = [
-    { name: 'Ganja.js', role: 'Álgebra de Clifford' },
-    { name: 'Three.js', role: 'Render 3D y modelos .glb' },
-    { name: 'WebGL · GLSL', role: 'Shaders en la GPU' },
-    { name: 'Blender', role: 'Modelado de figuras' },
-    { name: 'Vite', role: 'Servidor y build' },
-    { name: 'Tailwind CSS', role: 'Estilos' },
-    { name: 'Node.js · npm', role: 'Dependencias y pruebas' },
-    { name: 'GitHub', role: 'Control de versiones' },
+const brandIcon = (name, size = 'h-6 w-6') => `
+  <svg viewBox="0 0 24 24" class="${size}" fill="currentColor" aria-hidden="true"><path d="${BRAND_PATHS[name]}"/></svg>`;
+
+// Ganja.js no tiene logo: se usa el símbolo del motor (gira y avanza a la vez)
+const motorIcon = (size) => `
+  <svg viewBox="0 0 24 24" class="${size}" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4.5 11a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.5 2.5v4h-4"/><path d="M6 17h13"/><path d="M16 14l3 3-3 3"/>
+  </svg>`;
+
+const externalIcon = '<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+
+// Color de marca para tema claro y oscuro (se usa con la clase .brand de style.css)
+const brandStyle = (light, dark = light) => `style="--brand: ${light}; --brand-dark: ${dark}"`;
+
+// El recorrido de una figura, del modelo a la pantalla
+const PIPELINE = [
+    {
+        name: 'Blender', icon: brandIcon('blender', 'h-10 w-10'), colors: ['#d46f06', '#f5922f'],
+        does: 'Modela las figuras', tag: 'script de Python → .glb', url: 'https://www.blender.org',
+    },
+    {
+        name: 'Three.js', icon: brandIcon('three', 'h-10 w-10'), colors: ['var(--fg)'],
+        does: 'Las carga, ilumina y dibuja', tag: 'escena · cámara · luces', url: 'https://threejs.org',
+    },
+    {
+        name: 'Ganja.js', icon: motorIcon('h-10 w-10'), colors: ['var(--rotor)'],
+        does: 'Calcula el motor M = T·R', tag: 'CPU · 8 números', url: 'https://github.com/enkimute/ganja.js',
+    },
+    {
+        name: 'WebGL · GLSL', icon: brandIcon('webgl', 'h-10 w-10'), colors: ['#990000', '#ff6b6b'],
+        does: 'Mueve cada vértice con el motor', tag: 'GPU · en paralelo', url: 'https://www.khronos.org/webgl/',
+    },
 ];
 
+const BEHIND = [
+    { name: 'Vite', icon: 'vite', colors: ['#7c22ee', '#b07bff'], role: 'Servidor de desarrollo y build', url: 'https://vite.dev' },
+    { name: 'Tailwind CSS', icon: 'tailwind', colors: ['#0e7490', '#22d3ee'], role: 'Estilos y tema claro/oscuro', url: 'https://tailwindcss.com' },
+    { name: 'Node.js', icon: 'node', colors: ['#3f7f32', '#7cc36a'], role: 'Dependencias y pruebas automáticas', url: 'https://nodejs.org' },
+    { name: 'GitHub Actions', icon: 'actions', colors: ['#0969da', '#58a6ff'], role: 'Prueba cada PR y publica el sitio', url: 'https://github.com/features/actions' },
+    { name: 'Marked', icon: 'markdown', colors: ['var(--fg)'], role: 'Documentación en Markdown', url: 'https://marked.js.org' },
+    { name: 'Mermaid', icon: 'mermaid', colors: ['#d6245a', '#ff6b93'], role: 'Diagramas de arquitectura', url: 'https://mermaid.js.org' },
+];
+
+const pipelineStep = (tool, i) => `
+  <li class="group relative flex items-center gap-6 lg:flex-col lg:gap-5 lg:text-center">
+    <a href="${tool.url}" target="_blank" rel="noopener noreferrer" aria-label="${tool.name} (sitio oficial)"
+      class="brand brand-tile relative z-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-edge transition-transform duration-300 group-hover:-translate-y-1.5"
+      ${brandStyle(...tool.colors)}>${tool.icon}</a>
+    <div class="space-y-1.5">
+      <p class="font-mono text-xs text-subtle">0${i + 1}</p>
+      <h3 class="text-2xl font-bold tracking-tight text-fg">${tool.name}</h3>
+      <p class="text-muted">${tool.does}</p>
+      <p class="font-mono text-xs text-subtle">${tool.tag}</p>
+    </div>
+  </li>`;
+
+const behindItem = (tool) => `
+  <li>
+    <a href="${tool.url}" target="_blank" rel="noopener noreferrer" title="${tool.role}"
+      class="group flex items-center gap-2.5 rounded-full border border-edge bg-panel py-2 pl-3 pr-4 text-sm font-semibold text-fg transition-colors hover:border-fg/30">
+      <span class="brand" ${brandStyle(...tool.colors)}>${brandIcon(tool.icon, 'h-5 w-5')}</span>
+      ${tool.name}
+      <span class="text-subtle transition-colors group-hover:text-fg">${externalIcon}</span>
+    </a>
+  </li>`;
+
 const tools = `
-  <section id="tecnologias" class="mx-auto w-full max-w-5xl space-y-14 px-4 py-24">
-    ${sectionTitle('Herramientas', 'Tecnologías')}
-    <ul class="flex flex-wrap items-center justify-center gap-10">
-      ${TOOLS.map(({ name, role }) => `
-        <li class="card flex-col gap-2 p-4 text-center">
-          <span class="text-lg font-bold text-fg">${name}</span>
-          <span class="text-sm text-subtle">${role}</span>
-        </li>`).join('')}
-    </ul>
+  <section id="tecnologias" class="mx-auto w-full max-w-6xl px-4 py-24">
+    ${sectionTitle('Tecnologías', 'Del modelo a la pantalla',
+        'Cuatro herramientas, cuatro pasos: así llega una figura a moverse en tu navegador.')}
+    <ol class="relative mx-auto mt-16 grid max-w-md gap-12 lg:max-w-none lg:grid-cols-4 lg:gap-6">
+      <!-- Riel que une los pasos; el pulso recorre el camino de la figura -->
+      <li aria-hidden="true" class="pointer-events-none absolute bottom-10 left-10 top-10 w-px bg-edge lg:bottom-auto lg:left-[12.5%] lg:right-[12.5%] lg:h-px lg:w-auto">
+        <span class="pipeline-pulse"></span>
+      </li>
+      ${PIPELINE.map(pipelineStep).join('')}
+    </ol>
+    <div class="mt-20 space-y-5 text-center">
+      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-subtle">Detrás de escena</p>
+      <ul class="flex flex-wrap justify-center gap-3">${BEHIND.map(behindItem).join('')}</ul>
+    </div>
   </section>`;
 
 const DEVELOPERS = ['Martin Pineda', 'David Beltrán'];
