@@ -28,6 +28,7 @@ const stdDev = (values) => {
     const m = mean(values);
     return Math.sqrt(values.reduce((acc, v) => acc + (v - m) ** 2, 0) / (values.length - 1));
 };
+const median = (values) => percentile(values, 0.5);
 const percentile = (values, p) => {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
@@ -35,11 +36,32 @@ const percentile = (values, p) => {
 /** Rota la lista: en la ronda r empieza por el elemento r. */
 const rotate = (list, r) => list.slice(r % list.length).concat(list.slice(0, r % list.length));
 
-/** Nombre de la GPU, si el navegador lo expone. */
-const gpuName = (renderer) => {
+/** Un cuadro cuenta como tirón si dura más de 250 ms o más de 5 veces la mediana. */
+const STALL_MIN_MS = 250;
+const STALL_FACTOR = 5;
+
+// Palabras que aparecen en el nombre real de una GPU. Si no hay ninguna, el navegador la está
+// ocultando (Brave, Firefox con resistFingerprinting, Safari...) y conviene decirlo.
+const GPU_WORDS = /nvidia|geforce|rtx|gtx|quadro|amd|radeon|intel|iris|arc|uhd|apple|adreno|mali|powervr|ati/i;
+
+/** Nombre de la GPU según WebGL; null si el navegador lo oculta. */
+const webglGpuName = (renderer) => {
     const gl = renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
-    return (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'No disponible';
+    const name = (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '';
+    return GPU_WORDS.test(name) ? name : null;
+};
+
+/** Segunda fuente: fabricante y arquitectura según WebGPU (p. ej. "nvidia ampere"). */
+const webgpuGpuName = async () => {
+    try {
+        const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+        const info = adapter?.info;
+        const name = [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(' ');
+        return GPU_WORDS.test(name) ? name : null;
+    } catch {
+        return null;
+    }
 };
 
 /**
@@ -98,6 +120,11 @@ export class LabController {
             this.#updateLabels();
         });
 
+        // Si la pestaña deja de verse, el navegador congela la animación: al volver, un solo
+        // cuadro "dura" segundos. Se marca la medición en curso para no confiar en ella.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.collector) this.collector.hidden = true;
+        });
         this.$('[data-action="measure"]').addEventListener('click', () => this.#measureAll());
         this.$('[data-action="copy"]').addEventListener('click', () => this.#copyCsv());
         this.$('[data-action="download"]').addEventListener('click', () => this.#downloadCsv());
@@ -175,7 +202,7 @@ export class LabController {
 
     #collect(seconds) {
         return new Promise((resolve) => {
-            this.collector = { duration: seconds, time: 0, frameMs: [], cpu: 0, resolve };
+            this.collector = { duration: seconds, time: 0, frameMs: [], cpu: 0, hidden: document.hidden, resolve };
         });
     }
 
@@ -201,21 +228,33 @@ export class LabController {
                 const sample = await this.#collect(MEASURE_SECONDS);
 
                 const frames = sample.frameMs.length;
+                const medianMs = median(sample.frameMs);
+                const stallLimit = Math.max(STALL_MIN_MS, STALL_FACTOR * medianMs);
                 samples.get(method).push({
                     fps: frames / sample.time,
                     frameMs: (sample.time * 1000) / frames,
+                    // FPS con la mediana del tiempo por cuadro: un tirón aislado no lo arrastra
+                    fpsMedian: 1000 / medianMs,
                     p95: percentile(sample.frameMs, 0.95),
                     cpuMs: sample.cpu / frames,
+                    stalls: sample.frameMs.filter((ms) => ms > stallLimit).length,
+                    hidden: sample.hidden,
                     bytes: this.bench.stats.bytesPerFrame,
                     triangles: this.bench.stats.triangles,
                 });
             }
         }
 
+        let anyHidden = false;
+        let anyStalls = false;
         for (const method of METHOD_ORDER) {
             const s = samples.get(method);
             const fps = s.map((x) => x.fps);
             const frameMs = s.map((x) => x.frameMs);
+            const stalls = s.reduce((a, x) => a + x.stalls, 0);
+            const hidden = s.some((x) => x.hidden);
+            anyHidden ||= hidden;
+            anyStalls ||= stalls > 0;
             this.results.push({
                 method,
                 mode: MODE_LABEL[recompute],
@@ -225,6 +264,9 @@ export class LabController {
                 rounds,
                 fps: mean(fps),
                 fpsSd: stdDev(fps),
+                fpsMedian: median(s.map((x) => x.fpsMedian)),
+                stalls,
+                hidden,
                 frameMs: mean(frameMs),
                 frameMsSd: stdDev(frameMs),
                 p95: mean(s.map((x) => x.p95)),
@@ -238,7 +280,11 @@ export class LabController {
         this.state.method = originalMethod;
         this.#applyConfig();
         this.#setControlsDisabled(false);
-        status.textContent = 'Listo. Los resultados están en la tabla de abajo.';
+        status.textContent = anyHidden
+            ? 'Listo, pero la pestaña dejó de estar visible durante la medición: los resultados marcados con ⚠ no son fiables. Repite sin cambiar de pestaña ni minimizar.'
+            : anyStalls
+                ? 'Listo. Hubo tirones (cuadros de más de 250 ms) en los métodos marcados con ⚠; la columna FPS usa la mediana, que no los cuenta.'
+                : 'Listo. Los resultados están en la tabla de abajo.';
     }
 
     // ---------- Resultados ----------
@@ -252,19 +298,22 @@ export class LabController {
         // Mejor FPS de cada grupo (misma escena y modo) para resaltarlo
         const groupKey = (r) => `${r.count}|${r.figure}|${r.mode}`;
         const best = new Map();
-        for (const r of this.results) best.set(groupKey(r), Math.max(best.get(groupKey(r)) ?? 0, r.fps));
+        for (const r of this.results) best.set(groupKey(r), Math.max(best.get(groupKey(r)) ?? 0, r.fpsMedian));
 
         const withSd = (value, sd, digits) => (sd > 0 ? `${value.toFixed(digits)} <span class="text-subtle">± ${sd.toFixed(digits)}</span>` : value.toFixed(digits));
 
         body.innerHTML = this.results.map((r) => {
             const info = METHOD_INFO[r.method];
-            const isBest = r.fps === best.get(groupKey(r));
+            const isBest = r.fpsMedian === best.get(groupKey(r));
+            const warning = r.hidden
+                ? ' <span title="La pestaña dejó de estar visible durante la medición" aria-label="Medición interrumpida">⚠</span>'
+                : r.stalls > 0 ? ` <span title="${r.stalls} cuadro(s) de más de 250 ms" aria-label="Hubo tirones">⚠</span>` : '';
             return `
               <tr class="border-b border-edge last:border-0">
-                <td class="py-2 pr-3 font-sans">${info.letter}. ${info.name}</td>
+                <td class="py-2 pr-3 font-sans">${info.letter}. ${info.name}${warning}</td>
                 <td class="py-2 pr-3 font-sans text-muted">${r.mode}</td>
                 <td class="py-2 pr-3">${formatInt(r.count)} ${r.figure.toLowerCase()}s${r.rounds > 1 ? ` · ${r.rounds} rondas` : ''}</td>
-                <td class="py-2 pr-3 text-right ${isBest ? 'font-bold text-rotor' : ''}">${withSd(r.fps, r.fpsSd, 1)}</td>
+                <td class="py-2 pr-3 text-right ${isBest ? 'font-bold text-rotor' : ''}" title="Media: ${r.fps.toFixed(1)} ± ${r.fpsSd.toFixed(1)}">${r.fpsMedian.toFixed(1)}</td>
                 <td class="py-2 pr-3 text-right">${withSd(r.frameMs, r.frameMsSd, 2)}</td>
                 <td class="py-2 pr-3 text-right">${r.p95.toFixed(2)}</td>
                 <td class="py-2 pr-3 text-right">${r.cpuMs.toFixed(2)}</td>
@@ -276,12 +325,14 @@ export class LabController {
 
     #csv() {
         const header = ['metodo', 'modo', 'figuras', 'figura', 'triangulos', 'rondas', 'fps_media', 'fps_desv',
-            'ms_frame_media', 'ms_frame_desv', 'p95_ms', 'ms_cpu', 'bytes_frame', 'bytes_por_segundo', 'gpu'];
+            'ms_frame_media', 'ms_frame_desv', 'p95_ms', 'ms_cpu', 'bytes_frame', 'bytes_por_segundo', 'gpu',
+            'fps_mediana', 'tirones', 'pestana_oculta'];
         const gpu = `"${this.device.gpu.replaceAll('"', "'")}"`;
         const rows = this.results.map((r) => [
             `${METHOD_INFO[r.method].letter}. ${METHOD_INFO[r.method].name}`, r.mode, r.count, r.figure, r.triangles, r.rounds,
             r.fps.toFixed(2), r.fpsSd.toFixed(2), r.frameMs.toFixed(3), r.frameMsSd.toFixed(3),
             r.p95.toFixed(3), r.cpuMs.toFixed(3), r.bytes, Math.round(r.bytesPerSecond), gpu,
+            r.fpsMedian.toFixed(2), r.stalls, r.hidden ? 'si' : 'no',
         ].join(','));
         return [header.join(','), ...rows].join('\n');
     }
@@ -307,8 +358,15 @@ export class LabController {
 
     #showDevice() {
         const { renderer } = this.sceneManager;
-        this.device = { gpu: gpuName(renderer) };
-        this.$('[data-device="gpu"]').textContent = this.device.gpu;
+        const show = (name) => {
+            this.device = { gpu: name };
+            this.$('[data-device="gpu"]').textContent = name;
+        };
+        const fromWebgl = webglGpuName(renderer);
+        show(fromWebgl ?? 'Buscando…');
+        if (!fromWebgl) {
+            webgpuGpuName().then((name) => show(name ?? 'Oculta por el navegador (anótala a mano)'));
+        }
         this.$('[data-device="cpu"]').textContent = navigator.hardwareConcurrency ?? 'No disponible';
         // Píxeles reales que dibuja la GPU (incluye la densidad de pantalla)
         const update = () => {
