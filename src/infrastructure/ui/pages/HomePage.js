@@ -46,7 +46,7 @@ const AUDIENCES = [
 const about = `
   <section id="sobre" class="mx-auto w-full max-w-5xl space-y-10 px-4 py-24">
     ${sectionTitle('Sobre el proyecto', 'Una sola fórmula para mover cualquier cosa',
-        'Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos. Muestra cómo la PGA describe rotaciones y traslaciones en 3D con un solo objeto, el motor, y cómo se aplica en la GPU.')}
+        'Muestra cómo la PGA describe rotaciones y traslaciones en 3D con un solo objeto, el motor, y cómo se aplica en la GPU.')}
     <ul class="grid gap-4 md:grid-cols-3">
       ${AUDIENCES.map(({ title, text }) => `
         <li class="rounded-2xl border border-edge bg-panel p-5">
@@ -245,7 +245,6 @@ const developers = `
       ${DEVELOPERS.map((name) => `
         <li class="rounded-2xl border border-edge bg-panel px-8 py-5 text-center">
           <p class="font-semibold text-fg">${name}</p>
-          <p class="text-sm text-subtle">Universidad de los Llanos</p>
         </li>`).join('')}
     </ul>
   </section>`;

@@ -31,10 +31,9 @@
     "PGA",
     "Geometric Algebra",
     "Three.js",
-    "Vite",
-    "Unillanos"
+    "Vite"
   ],
   "author": "Martin Pineda, David Beltran",
   "license": "ISC",
-  "description": "Proyecto de rotación y traslación 3D utilizando Álgebra Geométrica Proyectiva para la facultad de ingeniería de Unillanos."
+  "description": "Rotación y traslación de figuras 3D con Álgebra Geométrica Proyectiva (PGA)."
 }

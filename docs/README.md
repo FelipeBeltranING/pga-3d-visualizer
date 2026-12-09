@@ -6,8 +6,6 @@ Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0
 un **motor** de 8 números con [ganja.js](https://github.com/enkimute/ganja.js) y la GPU lo aplica
 a cada vértice en un shader de [Three.js](https://threejs.org/).
 
-Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos (Unillanos).
-
 > **Pruébalo en el navegador, sin instalar nada:**
 > **<https://felipebeltraning.github.io/pga-3d-visualizer/>**
 
