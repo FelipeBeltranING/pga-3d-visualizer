@@ -328,6 +328,14 @@ En ganja.js los operadores `*`, `>>>`, etc. solo funcionan dentro de `PGA.inline
 El proyecto usa la API estática (`PGA.Mul`, `PGA.sw`, `PGA.exp`), que funciona en JS normal
 y no se rompe al minificar.
 
+## Proyecto hermano: chasles
+
+De este visualizador nació **[chasles](https://github.com/FelipeBeltranING/chasles)**, una librería
+de PGA para la web publicada en npm (`npm install chasles`). Tiene motores, puntos, rectas y planos
+en TypeScript, shaders GLSL y WGSL (f32 y f16) y un adaptador para Three.js, sin dependencias.
+El visualizador sirve para *ver* y *aprender* la PGA; chasles, para *usarla* en tus propios
+proyectos.
+
 ## Autores
 
 Martin Pineda, David Beltrán.
