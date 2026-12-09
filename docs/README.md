@@ -6,8 +6,6 @@ Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0
 un **motor** de 8 números con [ganja.js](https://github.com/enkimute/ganja.js) y la GPU lo aplica
 a cada vértice en un shader de [Three.js](https://threejs.org/).
 
-Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos (Unillanos).
-
 > **Pruébalo en el navegador, sin instalar nada:**
 > **<https://felipebeltraning.github.io/pga-3d-visualizer/>**
 
@@ -327,6 +325,14 @@ producto sándwich `M X M̃` de ganja.js.
 En ganja.js los operadores `*`, `>>>`, etc. solo funcionan dentro de `PGA.inline(...)`.
 El proyecto usa la API estática (`PGA.Mul`, `PGA.sw`, `PGA.exp`), que funciona en JS normal
 y no se rompe al minificar.
+
+## Proyecto hermano: chasles
+
+De este visualizador nació **[chasles](https://github.com/FelipeBeltranING/chasles)**, una librería
+de PGA para la web publicada en npm (`npm install chasles`). Tiene motores, puntos, rectas y planos
+en TypeScript, shaders GLSL y WGSL (f32 y f16) y un adaptador para Three.js, sin dependencias.
+El visualizador sirve para *ver* y *aprender* la PGA; chasles, para *usarla* en tus propios
+proyectos.
 
 ## Autores
 

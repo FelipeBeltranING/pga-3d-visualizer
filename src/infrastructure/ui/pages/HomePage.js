@@ -46,7 +46,7 @@ const AUDIENCES = [
 const about = `
   <section id="sobre" class="mx-auto w-full max-w-5xl space-y-10 px-4 py-24">
     ${sectionTitle('Sobre el proyecto', 'Una sola fórmula para mover cualquier cosa',
-        'Proyecto de la Facultad de Ingeniería de la Universidad de los Llanos. Muestra cómo la PGA describe rotaciones y traslaciones en 3D con un solo objeto, el motor, y cómo se aplica en la GPU.')}
+        'Muestra cómo la PGA describe rotaciones y traslaciones en 3D con un solo objeto, el motor, y cómo se aplica en la GPU.')}
     <ul class="grid gap-4 md:grid-cols-3">
       ${AUDIENCES.map(({ title, text }) => `
         <li class="rounded-2xl border border-edge bg-panel p-5">
@@ -215,6 +215,27 @@ const tools = `
     </div>
   </section>`;
 
+// ---------- Proyecto hermano: la librería chasles ----------
+
+const library = `
+  <section id="libreria" class="mx-auto w-full max-w-3xl px-4 pb-16">
+    <div class="space-y-5 rounded-3xl border border-edge bg-panel px-8 py-10 text-center">
+      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-rotor">Proyecto hermano</p>
+      <h2 class="text-3xl font-bold text-fg">Usa la PGA en tus proyectos: <span class="font-mono">chasles</span></h2>
+      <p class="text-lg text-muted">
+        La librería que nació de este visualizador. Motores, puntos, rectas y planos en TypeScript,
+        shaders GLSL y WGSL y un adaptador para Three.js, sin dependencias.
+      </p>
+      <p class="font-mono text-sm text-subtle">npm install chasles</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="https://github.com/FelipeBeltranING/chasles" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-xl bg-rotor px-6 py-3 font-semibold text-page transition-opacity hover:opacity-90">Ver en GitHub ${externalIcon}</a>
+        <a href="https://www.npmjs.com/package/chasles" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-xl border border-edge px-6 py-3 font-semibold text-fg transition-colors hover:bg-chip">Ver en npm ${externalIcon}</a>
+      </div>
+    </div>
+  </section>`;
+
 const DEVELOPERS = ['Martin Pineda', 'David Beltrán'];
 
 const developers = `
@@ -224,7 +245,6 @@ const developers = `
       ${DEVELOPERS.map((name) => `
         <li class="rounded-2xl border border-edge bg-panel px-8 py-5 text-center">
           <p class="font-semibold text-fg">${name}</p>
-          <p class="text-sm text-subtle">Universidad de los Llanos</p>
         </li>`).join('')}
     </ul>
   </section>`;
@@ -237,5 +257,6 @@ export const homePage = (steps) => `
     ${story(steps)}
     ${callToAction}
     ${tools}
+    ${library}
     ${developers}
   </main>`;
