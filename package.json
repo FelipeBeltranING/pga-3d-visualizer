@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "models": "node scripts/models.mjs",
-    "capturas": "node scripts/capturas.mjs"
+    "capturas": "node scripts/capturas.mjs",
+    "paginas": "node scripts/paginas.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.2",

@@ -2,7 +2,8 @@
 // y los valores que muestran las tarjetas son los que se calculan a mano.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_STEPS } from '../src/application/story/steps.js';
+import { STORY_STEPS, storyText } from '../src/application/story/steps.js';
+import { DICTIONARIES } from '../src/i18n/index.js';
 import { computeMotorParts, AXIS_VECTORS } from '../src/core/MotionLogic.js';
 
 const EPS = 1e-5;
@@ -48,12 +49,16 @@ test('cada paso empieza donde terminó el anterior', () => {
     }
 });
 
-test('cada paso muestra valores que existen y tiene una sola idea corta', () => {
+test('cada paso muestra valores que existen y tiene una sola idea corta, en cada idioma', () => {
     for (const step of STORY_STEPS) {
         assert.ok(step.live.length > 0 && step.live.every((key) => LIVE_KEYS.has(key)), step.id);
-        assert.ok(step.title.length <= 34, `${step.id}: título largo`);
-        const paragraphs = step.body.match(/<p>/g) ?? [];
-        assert.ok(paragraphs.length >= 1 && paragraphs.length <= 2, `${step.id}: más de dos párrafos`);
+        for (const [code, t] of Object.entries(DICTIONARIES)) {
+            const { title, body } = storyText(step, t.story);
+            assert.ok(title.length <= 34, `${code}/${step.id}: título largo`);
+            const paragraphs = body.match(/<p>/g) ?? [];
+            assert.ok(paragraphs.length >= 1 && paragraphs.length <= 2, `${code}/${step.id}: más de dos párrafos`);
+            assert.ok(!/\{\w+\}/.test(body), `${code}/${step.id}: queda un marcador sin fórmula`);
+        }
     }
 });
 

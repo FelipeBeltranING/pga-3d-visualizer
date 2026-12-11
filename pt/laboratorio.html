@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório · 3D Geometric Visualizer</title>
+  <meta name="description" content="Laboratório de desempenho: matrizes contra motores PGA com milhares de figuras animadas." />
+  <link rel="canonical" href="https://felipebeltraning.github.io/pga-3d-visualizer/pt/laboratorio.html" />
+  <link rel="alternate" hreflang="en" href="https://felipebeltraning.github.io/pga-3d-visualizer/laboratorio.html" />
+  <link rel="alternate" hreflang="es" href="https://felipebeltraning.github.io/pga-3d-visualizer/es/laboratorio.html" />
+  <link rel="alternate" hreflang="pt" href="https://felipebeltraning.github.io/pga-3d-visualizer/pt/laboratorio.html" />
+  <link rel="alternate" hreflang="x-default" href="https://felipebeltraning.github.io/pga-3d-visualizer/laboratorio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="3D Geometric Visualizer" />
+  <meta property="og:title" content="Laboratório · 3D Geometric Visualizer" />
+  <meta property="og:description" content="Laboratório de desempenho: matrizes contra motores PGA com milhares de figuras animadas." />
+  <meta property="og:url" content="https://felipebeltraning.github.io/pga-3d-visualizer/pt/laboratorio.html" />
+  <meta property="og:image" content="https://felipebeltraning.github.io/pga-3d-visualizer/capturas/pt/historia.jpg" />
+  <meta property="og:image:alt" content="A história da página inicial: um cubo girado por um motor PGA e seus 8 números" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:locale:alternate" content="es_CO" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Aplica el tema guardado (o el del sistema) antes de pintar, para evitar un parpadeo -->
+  <script>
+    try {
+      const saved = localStorage.getItem('pga-theme');
+      const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('dark', dark);
+    } catch { document.documentElement.classList.add('dark'); }
+  </script>
+</head>
+
+<body>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-panel focus:px-4 focus:py-2 focus:text-fg">Pular para o conteúdo</a>
+  <div id="app"></div>
+  <script type="module" src="/src/entries/lab.js"></script>
+</body>
+
+</html>

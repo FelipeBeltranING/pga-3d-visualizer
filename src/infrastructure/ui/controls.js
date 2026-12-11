@@ -2,6 +2,8 @@
 // eje y distancia de traslación, animación y lectura en vivo de L, R, T y M = T·R.
 // Solo maneja el DOM: avisa de los cambios con onChange y no sabe nada de PGA.
 
+import { t, fill } from '../../i18n/index.js';
+
 const AXES = ['X', 'Y', 'Z'];
 
 export const DEFAULT_STATE = Object.freeze({
@@ -33,12 +35,12 @@ const slider = (name, min, max, step) => `
 
 const appearanceSection = (figures, colors) => `
     <fieldset class="mb-5 space-y-3">
-        <legend class="mb-2 text-sm font-medium text-rotor">Figura y color</legend>
-        <select data-input="figure" aria-label="Figura"
+        <legend class="mb-2 text-sm font-medium text-rotor">${t.controls.appearance}</legend>
+        <select data-input="figure" aria-label="${t.controls.figure}"
             class="w-full cursor-pointer rounded-lg bg-chip px-3 py-2 text-sm text-fg">
             ${figures.map((f) => `<option value="${f.id}" class="bg-page">${f.name}</option>`).join('')}
         </select>
-        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="${t.controls.color}">
             ${colors.map((c) => `
                 <button type="button" role="radio" data-color="${c.id}" title="${c.name}" aria-label="${c.name}"
                     style="background:${c.hex}"
@@ -47,15 +49,15 @@ const appearanceSection = (figures, colors) => `
     </fieldset>`;
 
 const template = (figures, colors) => `
-    <h2 class="mb-4 text-lg font-medium text-fg">Controles</h2>
+    <h2 class="mb-4 text-lg font-medium text-fg">${t.controls.title}</h2>
     ${appearanceSection(figures, colors)}
 
     <fieldset class="mb-5 space-y-2">
-        <legend class="mb-2 text-sm font-medium text-rotor">Rotación · rotor R</legend>
+        <legend class="mb-2 text-sm font-medium text-rotor">${t.controls.rotation}</legend>
         ${axisButtons('axis')}
-        <label class="flex justify-between text-sm"><span>Ángulo</span><output data-output="angle" class="tabular-nums text-fg"></output></label>
+        <label class="flex justify-between text-sm"><span>${t.controls.angle}</span><output data-output="angle" class="tabular-nums text-fg"></output></label>
         ${slider('angle', -LIMITS.angle, LIMITS.angle, 1)}
-        <p class="pt-2 text-sm">La recta de rotación <span class="tabular-nums text-recta">L</span> pasa por el punto:</p>
+        <p class="pt-2 text-sm">${fill(t.controls.pivot, { L: '<span class="tabular-nums text-recta">L</span>' })}</p>
         ${PIVOT_KEYS.map((key) => `
             <label class="grid grid-cols-[1.5rem_1fr_3rem] items-center gap-2 text-sm">
                 <span class="tabular-nums">${key.at(-1).toLowerCase()}</span>
@@ -65,9 +67,9 @@ const template = (figures, colors) => `
     </fieldset>
 
     <fieldset class="mb-5 space-y-2">
-        <legend class="mb-2 text-sm font-medium text-traslador">Traslación · traslador T</legend>
+        <legend class="mb-2 text-sm font-medium text-traslador">${t.controls.translation}</legend>
         ${axisButtons('translationAxis')}
-        <label class="flex justify-between text-sm"><span>Distancia</span><output data-output="distance" class="tabular-nums text-fg"></output></label>
+        <label class="flex justify-between text-sm"><span>${t.controls.distance}</span><output data-output="distance" class="tabular-nums text-fg"></output></label>
         ${slider('distance', -LIMITS.distance, LIMITS.distance, 0.01)}
     </fieldset>
 
@@ -75,7 +77,7 @@ const template = (figures, colors) => `
         <button type="button" data-action="animate"
             class="button button-small flex-1"></button>
         <button type="button" data-action="reset"
-            class="button button-quiet button-small flex-1">Reiniciar</button>
+            class="button button-quiet button-small flex-1">${t.controls.reset}</button>
     </div>
 
     <div class="space-y-2 bg-chip p-3 tabular-nums text-xs leading-relaxed">
@@ -130,7 +132,7 @@ export const createControls = (container, { figures, colors, onChange, onFigureC
         $('[data-input="distance"]').value = state.distance;
         $('[data-output="angle"]').textContent = `${Math.round(state.angleDeg)}°`;
         $('[data-output="distance"]').textContent = state.distance.toFixed(2);
-        $('[data-action="animate"]').textContent = state.animate ? 'Pausar' : 'Animar';
+        $('[data-action="animate"]').textContent = state.animate ? t.controls.pause : t.controls.animate;
     };
 
     const update = (patch) => {

@@ -1,14 +1,15 @@
 import { SceneManager } from '../infrastructure/render/SceneManager.js';
-import { BenchmarkScene, FIGURES } from '../infrastructure/render/BenchmarkScene.js';
+import { BenchmarkScene } from '../infrastructure/render/BenchmarkScene.js';
 import { onThemeChange } from '../infrastructure/ui/theme.js';
 import { METHOD_INFO, EMPTY_RESULTS } from '../infrastructure/ui/pages/LabPage.js';
+import { t, fill, formatNumber } from '../i18n/index.js';
 
 const WARMUP_SECONDS = 1; // se descarta: compilación de shaders, reserva de memoria...
 const MEASURE_SECONDS = 4;
 const LIVE_WINDOW_SECONDS = 0.5;
 const METHOD_ORDER = Object.keys(METHOD_INFO);
 
-const MODE_LABEL = { true: 'Recalcula', false: 'Solo transferencia' };
+const MODE_LABEL = { true: t.lab.modes.recompute, false: t.lab.modes.transfer };
 
 // ---------- Utilidades de formato y estadística ----------
 
@@ -19,7 +20,7 @@ const formatBytes = (bytes) => {
     return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 };
 const formatRate = (bytesPerSecond) => `${formatBytes(bytesPerSecond)}/s`;
-const formatInt = (n) => Math.round(n).toLocaleString('es-CO');
+const formatInt = formatNumber;
 
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 /** Desviación estándar muestral (0 si hay un solo valor). */
@@ -153,8 +154,9 @@ export class LabController {
 
     #showEstimate() {
         const seconds = this.state.rounds * METHOD_ORDER.length * (WARMUP_SECONDS + MEASURE_SECONDS);
-        this.$('[data-estimate]').textContent =
-            `${METHOD_ORDER.length} métodos × ${this.state.rounds} ${this.state.rounds === 1 ? 'ronda' : 'rondas'}: unos ${seconds} s.`;
+        const { rounds } = this.state;
+        this.$('[data-estimate]').textContent = fill(rounds === 1 ? t.lab.estimateOne : t.lab.estimateMany,
+            { methods: METHOD_ORDER.length, rounds, seconds });
     }
 
     #setControlsDisabled(disabled) {
@@ -218,13 +220,14 @@ export class LabController {
         for (let r = 0; r < rounds; r++) {
             for (const method of rotate(METHOD_ORDER, r)) {
                 const info = METHOD_INFO[method];
-                const prefix = rounds > 1 ? `Ronda ${r + 1}/${rounds} · ` : '';
+                const prefix = rounds > 1 ? fill(t.lab.roundPrefix, { round: r + 1, rounds }) : '';
+                const label = `${info.letter}. ${info.name}`;
                 this.state.method = method;
                 this.#applyConfig();
 
-                status.textContent = `${prefix}${info.letter}. ${info.name}: preparando…`;
+                status.textContent = prefix + fill(t.lab.preparing, { method: label });
                 await this.#collect(WARMUP_SECONDS);
-                status.textContent = `${prefix}${info.letter}. ${info.name}: midiendo ${MEASURE_SECONDS} s…`;
+                status.textContent = prefix + fill(t.lab.measuring, { method: label, seconds: MEASURE_SECONDS });
                 const sample = await this.#collect(MEASURE_SECONDS);
 
                 const frames = sample.frameMs.length;
@@ -259,7 +262,8 @@ export class LabController {
                 method,
                 mode: MODE_LABEL[recompute],
                 count,
-                figure: FIGURES[figure].name,
+                figure: t.catalog.figures[figure],
+                figurePlural: t.catalog.plural[figure],
                 triangles: s[0].triangles,
                 rounds,
                 fps: mean(fps),
@@ -281,10 +285,8 @@ export class LabController {
         this.#applyConfig();
         this.#setControlsDisabled(false);
         status.textContent = anyHidden
-            ? 'Listo, pero la pestaña dejó de estar visible durante la medición: los resultados marcados con ⚠ no son fiables. Repite sin cambiar de pestaña ni minimizar.'
-            : anyStalls
-                ? 'Listo. Hubo tirones (cuadros de más de 250 ms) en los métodos marcados con ⚠; la columna FPS usa la mediana, que no los cuenta.'
-                : 'Listo. Los resultados están en la tabla de abajo.';
+            ? t.lab.doneHidden
+            : anyStalls ? t.lab.doneStalls : t.lab.done;
     }
 
     // ---------- Resultados ----------
@@ -306,14 +308,14 @@ export class LabController {
             const info = METHOD_INFO[r.method];
             const isBest = r.fpsMedian === best.get(groupKey(r));
             const warning = r.hidden
-                ? ' <span title="La pestaña dejó de estar visible durante la medición" aria-label="Medición interrumpida">⚠</span>'
-                : r.stalls > 0 ? ` <span title="${r.stalls} cuadro(s) de más de 250 ms" aria-label="Hubo tirones">⚠</span>` : '';
+                ? ` <span title="${t.lab.hiddenTitle}" aria-label="${t.lab.hiddenLabel}">⚠</span>`
+                : r.stalls > 0 ? ` <span title="${fill(t.lab.stallsTitle, { n: r.stalls })}" aria-label="${t.lab.stallsLabel}">⚠</span>` : '';
             return `
               <tr class="border-b border-edge last:border-0">
                 <td class="py-2 pr-3 font-sans">${info.letter}. ${info.name}${warning}</td>
                 <td class="py-2 pr-3 font-sans text-muted">${r.mode}</td>
-                <td class="py-2 pr-3">${formatInt(r.count)} ${r.figure.toLowerCase()}s${r.rounds > 1 ? ` · ${r.rounds} rondas` : ''}</td>
-                <td class="py-2 pr-3 text-right ${isBest ? 'font-bold text-rotor' : ''}" title="Media: ${r.fps.toFixed(1)} ± ${r.fpsSd.toFixed(1)}">${r.fpsMedian.toFixed(1)}</td>
+                <td class="py-2 pr-3">${formatInt(r.count)} ${r.figurePlural}${r.rounds > 1 ? fill(t.lab.roundsCell, { n: r.rounds }) : ''}</td>
+                <td class="py-2 pr-3 text-right ${isBest ? 'font-bold text-rotor' : ''}" title="${fill(t.lab.meanTitle, { mean: r.fps.toFixed(1), sd: r.fpsSd.toFixed(1) })}">${r.fpsMedian.toFixed(1)}</td>
                 <td class="py-2 pr-3 text-right">${withSd(r.frameMs, r.frameMsSd, 2)}</td>
                 <td class="py-2 pr-3 text-right">${r.p95.toFixed(2)}</td>
                 <td class="py-2 pr-3 text-right">${r.cpuMs.toFixed(2)}</td>
@@ -339,17 +341,17 @@ export class LabController {
 
     async #copyCsv() {
         const status = this.$('[data-status]');
-        if (this.results.length === 0) { status.textContent = 'No hay resultados para copiar.'; return; }
+        if (this.results.length === 0) { status.textContent = t.lab.noCopy; return; }
         try {
             await navigator.clipboard.writeText(this.#csv());
-            status.textContent = 'Resultados copiados (CSV).';
+            status.textContent = t.lab.copied;
         } catch {
-            status.textContent = 'El navegador no permitió copiar; usa "Descargar CSV".';
+            status.textContent = t.lab.copyFailed;
         }
     }
 
     #downloadCsv() {
-        if (this.results.length === 0) { this.$('[data-status]').textContent = 'No hay resultados para descargar.'; return; }
+        if (this.results.length === 0) { this.$('[data-status]').textContent = t.lab.noDownload; return; }
         const url = URL.createObjectURL(new Blob([this.#csv()], { type: 'text/csv;charset=utf-8' }));
         const link = Object.assign(document.createElement('a'), { href: url, download: 'laboratorio-pga.csv' });
         link.click();
@@ -363,11 +365,11 @@ export class LabController {
             this.$('[data-device="gpu"]').textContent = name;
         };
         const fromWebgl = webglGpuName(renderer);
-        show(fromWebgl ?? 'Buscando…');
+        show(fromWebgl ?? t.lab.searching);
         if (!fromWebgl) {
-            webgpuGpuName().then((name) => show(name ?? 'Oculta por el navegador (anótala a mano)'));
+            webgpuGpuName().then((name) => show(name ?? t.lab.gpuHidden));
         }
-        this.$('[data-device="cpu"]').textContent = navigator.hardwareConcurrency ?? 'No disponible';
+        this.$('[data-device="cpu"]').textContent = navigator.hardwareConcurrency ?? t.lab.notAvailable;
         // Píxeles reales que dibuja la GPU (incluye la densidad de pantalla)
         const update = () => {
             this.$('[data-device="resolution"]').textContent = `${renderer.domElement.width} × ${renderer.domElement.height} px`;

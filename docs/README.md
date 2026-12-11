@@ -1,5 +1,7 @@
 # 3D Geometric Visualizer · PGA
 
+**Español** · [English](en/README.md) · [Português](pt/README.md) <!-- idiomas -->
+
 **Rotación y traslación interactiva de figuras 3D con Álgebra Geométrica Proyectiva** · repositorio `pga-3d-visualizer`
 
 Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0,1). La CPU calcula
@@ -7,7 +9,7 @@ un **motor** de 8 números con [chasles](https://felipebeltraning.github.io/chas
 a cada vértice en un shader de [Three.js](https://threejs.org/).
 
 > **Pruébalo en el navegador, sin instalar nada:**
-> **<https://felipebeltraning.github.io/pga-3d-visualizer/>**
+> **<https://felipebeltraning.github.io/pga-3d-visualizer/es/>**
 
 ![Visualizador: Suzanne girando 65° alrededor de una recta que no pasa por el origen y trasladándose en X](../public/capturas/visualizador.jpg)
 
@@ -22,7 +24,8 @@ a cada vértice en un shader de [Three.js](https://threejs.org/).
   mientras mueves los controles.
 - **Aprender con una historia guiada por scroll,** medir el rendimiento con hasta 1 000 000 de
   figuras y ver experimentos que comparan PGA con matrices.
-- **Tema claro y oscuro,** y navegación por la escena con W/A/S/D.
+- **Tema claro y oscuro,** navegación por la escena con W/A/S/D y el sitio en **inglés, español y
+  portugués**.
 
 ## Recorrido por el sitio
 
@@ -35,7 +38,7 @@ a cada vértice en un shader de [Three.js](https://threejs.org/).
 | ![Diagrama de flujo del algoritmo](../public/capturas/documentacion.jpg) | ![Portada del sitio](../public/capturas/inicio.jpg) |
 
 Las capturas se generan solas desde el sitio publicado con `npm run capturas`
-(`scripts/capturas.mjs`, que usa Chrome sin ventana).
+(`scripts/capturas.mjs`, que usa Chrome sin ventana), una serie por idioma.
 
 ## En 30 segundos: cómo funciona
 
@@ -81,6 +84,7 @@ npm run build   # build de producción en dist/
 npm run preview # servir el build localmente
 npm run models  # regenerar las figuras de public/models/ con Blender
 npm run capturas # regenerar las capturas del README desde el sitio publicado
+npm run paginas # regenerar los .html de cada idioma tras cambiar un título o una descripción
 ```
 
 ## Integración continua y publicación
@@ -99,29 +103,32 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 ## Estructura
 
 ```
-├── index.html                     # Página de inicio
+├── index.html                     # Página de inicio (inglés; las de es/ y pt/ son iguales)
 ├── visualizer.html                # Página del visualizador
 ├── laboratorio.html               # Laboratorio de rendimiento
 ├── experimentos.html              # Experimentos: ventajas de PGA
 ├── documentacion.html             # Documentación: diagramas y este README
+├── es/, pt/                       # Las mismas 5 páginas en español y en portugués (npm run paginas)
 ├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
 ├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
 ├── docs/
 │   ├── README.md                  # Este documento
-│   └── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
+│   ├── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
+│   └── en/, pt/                   # README y diagramas en inglés y en portugués
 ├── public/                        # Archivos estáticos servidos tal cual
-│   ├── capturas/              # Capturas del README (npm run capturas)
+│   ├── capturas/              # Capturas del README (npm run capturas); en/ y pt/ por idioma
 │   ├── models/                # Figuras .glb, todas de Blender
 │   └── textures/texture.jpg
 ├── src/
 │   ├── entries/                   # Arranque de cada página (home, visualizer, lab, experiments, docs)
+│   ├── i18n/                      # Idiomas: textos (en.js, es.js, pt.js), páginas y plantilla HTML
 │   ├── application/
 │   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
 │   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
 │   │   ├── LabController.js       # Laboratorio: estadísticas en vivo, medición y CSV
 │   │   ├── ExperimentsController.js # Experimentos: cilindros, cubos y gráficas
 │   │   ├── driftWorker.js         # Simulación de deriva en un hilo aparte (Web Worker)
-│   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
+│   │   ├── story/steps.js         # Escena y fórmulas de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
 │   │   ├── PgaEngine.js           # Puntos, rotores, trasladores y sándwich con chasles,
@@ -143,7 +150,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │       │       ├── pgaMotor.glsl         # Motor único como uniform (usa chs_applyPoint de chasles/glsl)
 │       │       └── benchmarkMotion.glsl  # Motor por figura: desde la CPU o calculado en la GPU
 │       └── ui/
-│           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
+│           ├── SiteHeader.js      # Encabezado común: logo, navegación, idioma y tema
 │           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
 │           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
 │           ├── lineChart.js       # Gráfica de líneas SVG accesible (leyenda, tooltip, tabla)
@@ -153,11 +160,13 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 ├── scripts/
 │   ├── models.mjs                 # npm run models: busca Blender y genera las figuras
 │   ├── capturas.mjs               # npm run capturas: capturas del README con Chrome sin ventana
+│   ├── paginas.mjs                # npm run paginas: escribe los .html de cada página e idioma
 │   └── blender/figuras.py         # Script de Blender que crea y exporta las figuras (.glb)
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
     ├── rigid-motion.test.js       # Pruebas: matriz y motor del laboratorio hacen el mismo movimiento
     ├── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
+    ├── i18n.test.js               # Pruebas: los tres idiomas tienen los mismos textos y los .html están al día
     └── story.test.js              # Pruebas: la historia no retrocede y sus valores coinciden con el cálculo a mano
 ```
 
@@ -171,8 +180,23 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 | Experimentos | `experimentos.html` | Torsión al doblar y error acumulado: ventajas de PGA que se ven y se miden |
 | Documentación | `documentacion.html` | Diagramas de módulos, clases, flujo y secuencia, y este README | README y diagramas dentro del sitio |
 
-Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entries/`, añadirla a
-`build.rolldownOptions.input` en `vite.config.js` y a `PAGES` en `SiteHeader.js`.
+Para agregar una página: añadirla a `PAGES` en `src/i18n/languages.js`, escribir su título y su
+descripción en `meta` de `src/i18n/en.js`, `es.js` y `pt.js`, crear su entrada en `src/entries/` y
+ejecutar `npm run paginas`, que crea su `.html` en cada idioma. El build y la navegación la toman de
+esa lista.
+
+## Idiomas
+
+El sitio está en inglés (en la raíz), español (`/es/`) y portugués (`/pt/`), como la web de chasles.
+Los nombres de archivo son los mismos en los tres idiomas, así que los enlaces que ya se
+compartieron siguen funcionando. El selector del encabezado lleva a la misma página en otro idioma,
+y cada página declara sus versiones con `hreflang` y una vista previa para redes (Open Graph).
+
+- Los textos están en `src/i18n/en.js`, `es.js` y `pt.js`, con las mismas claves (lo comprueba
+  `tests/i18n.test.js`). Las fórmulas no se traducen: los textos las citan con `{marcadores}`.
+- La documentación tiene su propia copia por idioma: `docs/` (español), `docs/en/` y `docs/pt/`.
+- En portugués se usan los términos habituales de la literatura: motor, rotor, translador, reta,
+  álgebra geométrica projetiva.
 
 ## Historia con scroll (inicio)
 
@@ -181,8 +205,8 @@ traslador, motor, mover una recta, girar alrededor de cualquier recta y tornillo
 El avance del scroll dentro de cada paso es la "barra de reproducción" de su animación; una barra
 sobre la escena muestra el avance de toda la historia y la tarjeta muestra los valores en vivo.
 
-- Para cambiar textos o animaciones: `src/application/story/steps.js`. Cada paso define
-  `scene(t)` con t entre 0 y 1. La escena nunca retrocede: lo que se ve al final de un paso debe
+- Las animaciones están en `src/application/story/steps.js` y los textos en `src/i18n/` (en
+  `story.steps`). Cada paso define `scene(t)` con t entre 0 y 1. La escena nunca retrocede: lo que se ve al final de un paso debe
   coincidir con el inicio del siguiente (lo comprueba `tests/story.test.js`); lo demás solo aparece
   o desaparece.
 - El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (chasles), con el mismo motor.
@@ -261,7 +285,7 @@ naranja = matrices), con leyenda, etiquetas directas y tabla con los datos.
 
 ## Tema claro y oscuro
 
-El botón del encabezado cambia el tema en todo el sitio. La primera vez se usa el del sistema
+El botón del encabezado (junto al selector de idioma) cambia el tema en todo el sitio. La primera vez se usa el del sistema
 operativo; después se recuerda el elegido (`localStorage`). Los colores están definidos por su
 función en `style.css` (`bg-panel`, `text-fg`, `border-edge`, `text-rotor`, `text-recta`,
 `text-traslador`...), así que un componente nuevo se adapta solo a los dos temas.
@@ -304,7 +328,8 @@ Para añadir o reemplazar una figura de Blender a mano:
 1. En Blender: *Archivo → Exportar → glTF 2.0*, formato **glTF Binary (.glb)**.
    Conviene que mida unas 2 unidades (de -1 a 1, como el cubo) y que esté centrada en el origen.
 2. Copiar el archivo a `public/models/`.
-3. Agregar o editar su entrada en `src/application/catalog.js`.
+3. Agregar o editar su entrada en `src/application/catalog.js` y su nombre en `catalog.figures` de
+   `src/i18n/en.js`, `es.js` y `pt.js`.
 
 ## Cómo funciona
 

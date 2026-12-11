@@ -1,5 +1,9 @@
 // Página de experimentos: ventajas de PGA que se pueden ver y medir.
 import { PRECISIONS } from '../../../core/experiments/drift.js';
+import { t, formatNumber } from '../../../i18n/index.js';
+
+const T = t.experiments.twist;
+const D = t.experiments.drift;
 
 export const DRIFT_STEPS = [1_000, 10_000, 100_000, 1_000_000];
 
@@ -41,84 +45,74 @@ const note = (title, html) => `
 const twistExperiment = `
   <section id="torsion" aria-labelledby="torsion-title" class="space-y-6">
     <header class="max-w-3xl space-y-4">
-      <h2 id="torsion-title" class="text-3xl leading-tight text-fg md:text-4xl">Torsión al doblar: la malla no colapsa</h2>
-      <p class="max-w-[68ch] text-muted">Así se animan los personajes de un videojuego: cada vértice de un brazo mezcla el movimiento de
-      dos huesos. Si se mezclan <strong class="text-fg">matrices</strong>, al torcer la muñeca la malla se aplasta como el
-      envoltorio de un caramelo. Si se mezclan <strong class="text-fg">motores PGA</strong>, la mezcla sigue siendo un
-      movimiento rígido y la malla conserva su grosor.</p>
+      <h2 id="torsion-title" class="text-3xl leading-tight text-fg md:text-4xl">${T.title}</h2>
+      <p class="max-w-[68ch] text-muted">${T.intro}</p>
     </header>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div id="twist-canvas" class="relative h-[420px] overflow-hidden rounded-2xl bg-viewer">
-        ${sceneLabels('Matrices (mezcla lineal)', 'Motores PGA')}
+        ${sceneLabels(T.matrices, T.motors)}
       </div>
       <div class="space-y-4 rounded-2xl bg-panel p-5">
-        ${slider('twist', 'Torsión del hueso de arriba', 0, 180, 150)}
-        ${slider('bend', 'Flexión del hueso de arriba', -90, 90, 0)}
+        ${slider('twist', T.twistSlider, 0, 180, 150)}
+        ${slider('bend', T.bendSlider, -90, 90, 0)}
         <label class="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" data-input="animate-twist" class="accent-[var(--fg)]"> Animar la torsión
+          <input type="checkbox" data-input="animate-twist" class="accent-[var(--fg)]"> ${T.animate}
         </label>
         <div class="grid grid-cols-2 gap-2">
-          ${tile('volume-matrix', 'Volumen · matrices', '--series-matrix')}
-          ${tile('volume-pga', 'Volumen · PGA', '--series-pga')}
-          ${tile('radius-matrix', 'Grosor en el centro · matrices', '--series-matrix')}
-          ${tile('radius-pga', 'Grosor en el centro · PGA', '--series-pga')}
+          ${tile('volume-matrix', T.volumeMatrix, '--series-matrix')}
+          ${tile('volume-pga', T.volumePga, '--series-pga')}
+          ${tile('radius-matrix', T.radiusMatrix, '--series-matrix')}
+          ${tile('radius-pga', T.radiusPga, '--series-pga')}
         </div>
       </div>
     </div>
 
     <div class="rounded-2xl bg-panel p-5">
-      <h3 class="mb-3 font-medium text-fg">Volumen conservado según la torsión</h3>
+      <h3 class="mb-3 font-medium text-fg">${T.chartTitle}</h3>
       <div data-chart="volume"></div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
-      ${note('Por qué pasa', `<p>Promediar dos matrices de rotación no da una rotación. Con 180° de torsión, a media altura
-        el promedio de la identidad y del giro es la matriz nula: todos los puntos del anillo caen al eje. Promediar
-        motores y normalizar siempre da otro motor, es decir, un giro sin escala ni cizalla.</p>`)}
-      ${note('Con honestidad', `<p>Es la misma idea que los <em>cuaterniones duales</em> que adoptó la industria de los
-        videojuegos: el motor PGA es equivalente. Al doblar mucho, la mezcla de motores puede abultar un poco la
-        articulación; mueve la flexión para verlo. Aun así, el volumen se mantiene cerca del 100 %.</p>`)}
+      ${note(T.whyTitle, `<p>${T.why}</p>`)}
+      ${note(T.honestTitle, `<p>${T.honest}</p>`)}
     </div>
   </section>`;
 
 const driftExperiment = `
   <section id="error" aria-labelledby="error-title" class="space-y-6">
     <header class="max-w-3xl space-y-4">
-      <h2 id="error-title" class="text-3xl leading-tight text-fg md:text-4xl">Error acumulado: el rotor no se deforma</h2>
-      <p class="max-w-[68ch] text-muted">Una animación o una simulación física compone pequeñas rotaciones miles de veces, y cada
-      operación se redondea. Una <strong class="text-fg">matriz</strong> (9 números) acumula error de dos tipos:
-      escala y <strong class="text-fg">cizalla</strong>, que deforma la figura. Un <strong class="text-fg">rotor
-      PGA</strong> (4 números) solo puede acumular escala uniforme: la cizalla es cero por construcción.</p>
+      <h2 id="error-title" class="text-3xl leading-tight text-fg md:text-4xl">${D.title}</h2>
+      <p class="max-w-[68ch] text-muted">${D.intro}</p>
     </header>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div id="drift-canvas" class="relative h-[360px] overflow-hidden rounded-2xl bg-viewer">
-        ${sceneLabels('Matriz acumulada', 'Rotor acumulado')}
-        <p class="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs text-subtle">Se quita la escala uniforme de ambos para comparar solo la forma.</p>
+        ${sceneLabels(D.matrix, D.rotor)}
+        <p class="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs text-subtle">${D.sceneNote}</p>
       </div>
       <div class="space-y-4 rounded-2xl bg-panel p-5">
-        ${select('precision', 'Precisión de los números', PRECISIONS.map((p) => ({ value: p.bits, text: p.name, selected: p.bits === 7 })))}
-        ${select('steps', 'Rotaciones compuestas (de 0.5° cada una)', DRIFT_STEPS.map((n) => ({ value: n, text: n.toLocaleString('es-CO'), selected: n === 100_000 })))}
+        ${select('precision', D.precision, PRECISIONS.map((p) => ({ value: p.bits, text: D.precisions[p.bits], selected: p.bits === 7 })))}
+        ${select('steps', D.steps, DRIFT_STEPS.map((n) => ({ value: n, text: formatNumber(n), selected: n === 100_000 })))}
         <button type="button" data-action="simulate"
-          class="button button-small w-full">Simular</button>
+          class="button button-small w-full">${D.simulate}</button>
         <p data-drift-status class="min-h-5 text-xs text-subtle" role="status" aria-live="polite"></p>
         <div class="grid grid-cols-2 gap-2">
-          ${tile('shear-matrix', 'Cizalla · matriz', '--series-matrix')}
-          ${tile('shear-pga', 'Cizalla · rotor', '--series-pga')}
-          ${tile('scale-matrix', 'Error de escala · matriz', '--series-matrix')}
-          ${tile('scale-pga', 'Error de escala · rotor', '--series-pga')}
+          ${tile('shear-matrix', D.shearMatrix, '--series-matrix')}
+          ${tile('shear-pga', D.shearRotor, '--series-pga')}
+          ${tile('scale-matrix', D.scaleMatrix, '--series-matrix')}
+          ${tile('scale-pga', D.scaleRotor, '--series-pga')}
         </div>
       </div>
     </div>
 
     <div class="grid gap-4 xl:grid-cols-2">
       <div class="rounded-2xl bg-panel p-5">
-        <h3 class="mb-3 font-medium text-fg">Cizalla acumulada (cuánto se deforma la figura)</h3>
+        <h3 class="mb-3 font-medium text-fg">${D.shearTitle}</h3>
         <div data-chart="shear"></div>
       </div>
       <div class="rounded-2xl bg-panel p-5">
-        <h3 class="mb-3 font-medium text-fg">Error de orientación (comparado con el cálculo exacto)</h3>
+        <h3 class="mb-3 font-medium text-fg">${D.orientationTitle}</h3>
         <div data-chart="orientation"></div>
       </div>
     </div>
@@ -126,40 +120,33 @@ const driftExperiment = `
     <div class="rounded-2xl bg-panel p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="font-medium text-fg">Costo de corregir el error</h3>
-          <p class="text-sm text-muted">Ortonormalizar una matriz (Gram-Schmidt) contra normalizar un rotor, un millón de veces,
-          ambos escritos sin crear objetos.</p>
+          <h3 class="font-medium text-fg">${D.costTitle}</h3>
+          <p class="text-sm text-muted">${D.costText}</p>
         </div>
         <button type="button" data-action="cost"
-          class="button button-quiet button-small">Medir en mi equipo</button>
+          class="button button-quiet button-small">${D.costButton}</button>
       </div>
       <div class="mt-4 grid grid-cols-3 gap-2">
-        ${tile('cost-matrix', 'Matriz (ms)', '--series-matrix')}
-        ${tile('cost-pga', 'Rotor (ms)', '--series-pga')}
+        ${tile('cost-matrix', D.costMatrix, '--series-matrix')}
+        ${tile('cost-pga', D.costRotor, '--series-pga')}
         <div class="rounded-xl bg-chip p-3">
-          <div class="text-xs text-subtle">El rotor es</div>
+          <div class="text-xs text-subtle">${D.costRatio}</div>
           <div data-tile="cost-ratio" class="mt-1 tabular-nums text-2xl text-fg">—</div>
         </div>
       </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
-      ${note('Lo que sí demuestra', `<p>Con cualquier precisión, la matriz acumula cizalla y el rotor no (cero exacto). El
-        error del rotor es siempre una escala uniforme: inofensiva para la forma y se corrige con una sola raíz cuadrada.
-        Corregirlo es algo más barato que ortonormalizar una matriz (entre 1.2 y 1.8 veces en nuestras pruebas; mídelo en
-        tu equipo) y ocupa 4 números en vez de 9.</p>`)}
-      ${note('Lo que no demuestra', `<p>El rotor <strong class="text-fg">no</strong> es más preciso en todo: su error de escala y
-        de orientación puede ser igual o mayor que el de la matriz (mira las gráficas en float32). La ventaja no es tener
-        menos error, sino que el error sea de un solo tipo, fácil de detectar y barato de corregir.</p>`)}
+      ${note(D.showsTitle, `<p>${D.shows}</p>`)}
+      ${note(D.notShowsTitle, `<p>${D.notShows}</p>`)}
     </div>
   </section>`;
 
 export const experimentsPage = () => `
   <main id="main" class="frame space-y-24 pb-24">
     <div class="pt-10">
-      <h1 class="max-w-[16ch] text-head text-fg">Experimentos: ventajas de PGA</h1>
-      <p class="mt-6 max-w-3xl text-lg text-muted">En velocidad pura, PGA y las matrices empatan (lo muestra el laboratorio). Estas
-      son ventajas de otro tipo, que se pueden ver y medir: lo que pasa con la forma de los objetos.</p>
+      <h1 class="max-w-[16ch] text-head text-fg">${t.experiments.title}</h1>
+      <p class="mt-6 max-w-3xl text-lg text-muted">${t.experiments.intro}</p>
     </div>
     ${twistExperiment}
     ${driftExperiment}

@@ -1,16 +1,10 @@
-// Encabezado común a todas las páginas: logo, navegación y selector de tema.
+// Encabezado común a todas las páginas: logo, navegación, idioma y tema.
 import { getTheme, toggleTheme, onThemeChange } from './theme.js';
-
-const BASE = import.meta.env.BASE_URL;
+import { t, lang, pageHref, LANGUAGES } from '../../i18n/index.js';
+import { PAGES as SITE_PAGES } from '../../i18n/languages.js';
 
 /** Páginas del sitio. `ready: false` se muestra como "Próximamente" y no es un enlace. */
-const PAGES = [
-    { id: 'home', label: 'Inicio', href: `${BASE}` },
-    { id: 'visualizer', label: 'Visualizador', href: `${BASE}visualizer.html` },
-    { id: 'lab', label: 'Laboratorio', href: `${BASE}laboratorio.html` },
-    { id: 'experiments', label: 'Experimentos', href: `${BASE}experimentos.html` },
-    { id: 'docs', label: 'Documentación', href: `${BASE}documentacion.html` },
-];
+const PAGES = SITE_PAGES.map(({ id }) => ({ id, label: t.header.nav[id], href: pageHref(id) }));
 
 // Logo: un cubo, la recta de rotación L (discontinua) y el giro del rotor R
 export const LOGO = `
@@ -29,13 +23,23 @@ const MOON = `<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="curre
 
 const navItem = ({ id, label, href, ready = true }, active) => {
     if (!ready) {
-        return `<span class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-subtle" title="Próximamente">
-            ${label}<span class="bg-chip px-1.5 py-0.5 text-xs">Pronto</span></span>`;
+        return `<span class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-subtle" title="${t.header.soon}">
+            ${label}<span class="bg-chip px-1.5 py-0.5 text-xs">${t.header.soonBadge}</span></span>`;
     }
     const current = id === active;
     return `<a href="${href}" ${current ? 'aria-current="page"' : ''}
         class="nav-link ${current ? 'font-medium' : 'text-subtle hover:text-fg'}">${label}</a>`;
 };
+
+// Selector de idioma: la misma página en cada idioma, con el código corto visible y el nombre
+// completo para lectores de pantalla y al pasar el ratón
+const languageSwitch = (active) => `
+  <nav aria-label="${t.header.language}" class="flex items-center bg-panel p-1 text-sm">
+    ${LANGUAGES.map((l) => (l.code === lang
+        ? `<span aria-current="true" class="bg-fg px-2 py-1 font-medium uppercase text-page" lang="${l.code}" title="${l.name}"><span class="sr-only">${l.name}</span><span aria-hidden="true">${l.code}</span></span>`
+        : `<a href="${pageHref(active, l.code)}" hreflang="${l.code}" lang="${l.code}" title="${l.name}"
+            class="px-2 py-1 uppercase text-subtle transition-colors hover:bg-chip hover:text-fg"><span class="sr-only">${l.name}</span><span aria-hidden="true">${l.code}</span></a>`)).join('')}
+  </nav>`;
 
 /**
  * Devuelve el HTML del encabezado.
@@ -45,16 +49,18 @@ export const siteHeader = (active) => `
   <header class="sticky top-0 z-40 bg-page">
     <!-- La rosca de chasles, en movimiento, como banda de arriba -->
     <div class="thread" aria-hidden="true"><div class="thread-bars">${'<span></span>'.repeat(90)}</div></div>
-    <!-- Celular: logo y tema arriba, navegación abajo en una fila deslizable. Escritorio: todo en una fila -->
-    <div class="frame flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
-      <a href="${BASE}" class="flex items-center gap-3" aria-label="Inicio: 3D Geometric Visualizer">
+    <!-- Celular: logo y tema arriba; idioma y navegación (deslizable) abajo. Escritorio: todo en una fila -->
+    <div class="frame flex flex-wrap items-center gap-x-4 gap-y-2 py-3 md:gap-x-6">
+      <a href="${pageHref('home')}" class="mr-auto flex items-center gap-3 md:order-1" aria-label="${t.header.homeLink}">
         ${LOGO}
         <span class="text-xl font-medium leading-none tracking-[-0.04em] text-fg">3D Geometric Visualizer</span>
       </a>
       <button type="button" data-theme-toggle
-        class="bg-panel p-2 text-fg transition-colors hover:bg-chip md:order-last"></button>
-      <nav aria-label="Principal"
-        class="order-last flex w-full flex-nowrap items-center gap-6 overflow-x-auto whitespace-nowrap md:order-none md:ml-auto md:w-auto">
+        class="bg-panel p-2 text-fg transition-colors hover:bg-chip md:order-4"></button>
+      <div class="basis-full md:hidden" aria-hidden="true"></div>
+      <div class="shrink-0 md:order-3">${languageSwitch(active)}</div>
+      <nav aria-label="${t.header.mainNav}"
+        class="flex min-w-0 flex-1 flex-nowrap items-center gap-6 overflow-x-auto whitespace-nowrap md:order-2 md:flex-none">
         ${PAGES.map((p) => navItem(p, active)).join('')}
       </nav>
     </div>
@@ -78,7 +84,7 @@ export const bindSiteHeader = (root = document) => {
         const dark = theme === 'dark';
         // El icono muestra el tema al que se va a cambiar
         button.innerHTML = dark ? SUN : MOON;
-        button.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+        button.setAttribute('aria-label', dark ? t.header.toLight : t.header.toDark);
         button.title = button.getAttribute('aria-label');
     });
     return getTheme();

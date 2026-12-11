@@ -1,5 +1,7 @@
 # Diagramas del proyecto
 
+**Español** · [English](en/DIAGRAMAS.md) · [Português](pt/DIAGRAMAS.md) <!-- idiomas -->
+
 Cuatro vistas del mismo sistema, pensadas para públicos distintos: módulos y clases para
 ingeniería de sistemas, el flujo del algoritmo para matemáticas y física, y la secuencia de la
 interacción. Están escritos en [Mermaid](https://mermaid.js.org/): GitHub y la página de
@@ -53,6 +55,12 @@ flowchart LR
         pages["pages/*"]
     end
 
+    subgraph idiomas["Idiomas · src/i18n"]
+        direction TB
+        dicts["en.js · es.js · pt.js"]
+        langs["languages.js · html.js"]
+    end
+
     subgraph nucleo["Núcleo matemático · src/core"]
         direction TB
         engine["PgaEngine.js · chasles"]
@@ -69,6 +77,8 @@ flowchart LR
     aplicacion --> nucleo
     render --> nucleo
     interfaz -.-> nucleo
+    interfaz --> idiomas
+    aplicacion --> idiomas
 ```
 
 ## Diagrama de clases

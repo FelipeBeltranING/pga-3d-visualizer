@@ -3,6 +3,7 @@
 // leyenda siempre visible y etiqueta directa al final de cada línea (el color nunca va solo),
 // cruz con tooltip al pasar el ratón y tabla con los datos para lectores de pantalla.
 // Los colores salen de variables CSS (--series-pga, --series-matrix), que cambian con el tema.
+import { t } from '../../i18n/index.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const HEIGHT = 260;
@@ -68,7 +69,7 @@ export const createLineChart = (container, options) => {
       <div data-legend class="mb-2 flex flex-wrap gap-4 text-xs text-muted"></div>
       <div data-plot class="relative"></div>
       <details class="mt-2 text-xs text-subtle">
-        <summary class="cursor-pointer select-none">Ver datos en tabla</summary>
+        <summary class="cursor-pointer select-none">${t.chart.table}</summary>
         <div data-table class="mt-2 max-h-48 overflow-auto"></div>
       </details>`;
     const legend = container.querySelector('[data-legend]');
