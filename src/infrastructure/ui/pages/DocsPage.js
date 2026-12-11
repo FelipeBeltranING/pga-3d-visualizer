@@ -6,7 +6,7 @@ import { t, fill } from '../../../i18n/index.js';
  * @param {{ title: string, file: string, markdown: string, idPrefix: string }[]} documents
  *   Cada documento se muestra como una sección; su título # pasa a ser ## en la página.
  *   Los enlaces de un documento a otro (p. ej. "DIAGRAMAS.md") llevan a su sección.
- * @param {{ folder?: string }} [options] Carpeta de los documentos del idioma (p. ej. 'docs/en/').
+ * @param {{ folder?: string }} [options] Carpeta de los documentos del idioma (p. ej. 'docs/es/').
  */
 export const docsPage = (documents, { folder = 'docs/' } = {}) => {
     const options = (doc) => ({ idPrefix: doc.idPrefix, headingOffset: 1 });
