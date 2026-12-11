@@ -1,6 +1,6 @@
 # Diagramas do projeto
 
-**Português** · [English](../en/DIAGRAMAS.md) · [Español](../DIAGRAMAS.md) <!-- idiomas -->
+[English](../DIAGRAMAS.md) · [Español](../es/DIAGRAMAS.md) · **Português** <!-- idiomas -->
 
 Quatro visões do mesmo sistema, pensadas para públicos diferentes: módulos e classes para
 engenharia de software, o fluxo do algoritmo para matemática e física, e a sequência da

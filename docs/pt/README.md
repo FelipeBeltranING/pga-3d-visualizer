@@ -1,6 +1,6 @@
 # 3D Geometric Visualizer · PGA
 
-**Português** · [English](../en/README.md) · [Español](../README.md) <!-- idiomas -->
+[English](../README.md) · [Español](../es/README.md) · **Português** <!-- idiomas -->
 
 **Rotação e translação interativa de figuras 3D com Álgebra Geométrica Projetiva** · repositório `pga-3d-visualizer`
 
@@ -112,11 +112,11 @@ Para o deploy funcionar, o repositório precisa ter o GitHub Pages configurado c
 ├── style.css                      # Tailwind v4 + cores do tema claro/escuro
 ├── vite.config.js                 # Plugins (Tailwind, GLSL) e páginas do site
 ├── docs/
-│   ├── README.md                  # README em espanhol
+│   ├── README.md                  # README em inglês (o que o GitHub mostra no repositório)
 │   ├── DIAGRAMAS.md               # Diagramas em Mermaid (desenhados pelo GitHub e pelo site)
-│   └── en/, pt/                   # README e diagramas em inglês e em português (este documento)
+│   └── es/, pt/                   # README e diagramas em espanhol e em português (este documento)
 ├── public/                        # Arquivos estáticos servidos como estão
-│   ├── capturas/              # Capturas do README (npm run capturas); en/ e pt/ por idioma
+│   ├── capturas/              # Capturas do README (npm run capturas); es/ e pt/ por idioma
 │   ├── models/                # Figuras .glb, todas do Blender
 │   └── textures/texture.jpg
 ├── src/
@@ -194,7 +194,7 @@ versões com `hreflang` e uma prévia para redes sociais (Open Graph).
 
 - Os textos estão em `src/i18n/en.js`, `es.js` e `pt.js`, com as mesmas chaves (verificado por
   `tests/i18n.test.js`). As fórmulas não se traduzem: os textos as citam com `{marcadores}`.
-- A documentação tem sua própria cópia por idioma: `docs/` (espanhol), `docs/en/` e `docs/pt/`.
+- A documentação tem sua própria cópia por idioma: `docs/` (inglês), `docs/es/` e `docs/pt/`.
 - Em português usam-se os termos habituais da literatura: motor, rotor, translador, reta,
   álgebra geométrica projetiva.
 

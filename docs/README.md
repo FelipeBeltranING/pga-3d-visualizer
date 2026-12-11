@@ -1,372 +1,373 @@
 # 3D Geometric Visualizer · PGA
 
-**Español** · [English](en/README.md) · [Português](pt/README.md) <!-- idiomas -->
+**English** · [Español](es/README.md) · [Português](pt/README.md) <!-- idiomas -->
 
-**Rotación y traslación interactiva de figuras 3D con Álgebra Geométrica Proyectiva** · repositorio `pga-3d-visualizer`
+**Interactive rotation and translation of 3D shapes with Projective Geometric Algebra** · repository `pga-3d-visualizer`
 
-Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0,1). La CPU calcula
-un **motor** de 8 números con [chasles](https://felipebeltraning.github.io/chasles/) y la GPU lo aplica
-a cada vértice en un shader de [Three.js](https://threejs.org/).
+Rotate and translate 3D shapes with **Projective Geometric Algebra (PGA)**, Cl(3,0,1). The CPU computes
+an 8-number **motor** with [chasles](https://felipebeltraning.github.io/chasles/) and the GPU applies it
+to every vertex in a [Three.js](https://threejs.org/) shader.
 
-> **Pruébalo en el navegador, sin instalar nada:**
-> **<https://felipebeltraning.github.io/pga-3d-visualizer/es/>**
+> **Try it in your browser, nothing to install:**
+> **<https://felipebeltraning.github.io/pga-3d-visualizer/>**
 
-![Visualizador: Suzanne girando 65° alrededor de una recta que no pasa por el origen y trasladándose en X](../public/capturas/visualizador.jpg)
+![Visualizer: Suzanne turning 65° about a line that does not pass through the origin and moving along X](../public/capturas/visualizador.jpg)
 
-## Qué puedes hacer
+## What you can do
 
-- **Girar alrededor de cualquier recta**, no solo de los ejes. Eliges el eje y un punto por donde
-  pasa, y PGA lo resuelve con una sola fórmula, R = exp(−θ/2 · L).
-- **Trasladar** a lo largo de X, Y o Z, y combinar ambas cosas en un **motor** M = T · R.
-- **Elegir entre 7 figuras hechas en Blender** (cubo, Suzanne, esfera, toro, nudo, icosaedro y
-  cono) y 6 colores.
-- **Ver la matemática en vivo:** la recta L, el rotor R, el traslador T y el motor M se muestran
-  mientras mueves los controles.
-- **Aprender con una historia guiada por scroll,** medir el rendimiento con hasta 1 000 000 de
-  figuras y ver experimentos que comparan PGA con matrices.
-- **Tema claro y oscuro,** navegación por la escena con W/A/S/D y el sitio en **inglés, español y
-  portugués**.
+- **Turn about any line**, not just the axes. You pick the direction and a point it passes
+  through, and PGA handles it with a single formula, R = exp(−θ/2 · L).
+- **Translate** along X, Y or Z, and combine both into a **motor** M = T · R.
+- **Choose among 7 shapes made in Blender** (cube, Suzanne, sphere, torus, knot, icosahedron and
+  cone) and 6 colours.
+- **See the maths live:** the line L, the rotor R, the translator T and the motor M are shown
+  while you move the controls.
+- **Learn with a scroll-driven story,** measure performance with up to 1,000,000
+  shapes and look at experiments that compare PGA with matrices.
+- **Light and dark theme,** W/A/S/D navigation through the scene and the site in **English,
+  Spanish and Portuguese**.
 
-## Recorrido por el sitio
+## A tour of the site
 
-| Inicio: la historia se cuenta con el scroll | Visualizador en tema claro |
+| Home: the story is told by scrolling | Visualizer in the light theme |
 |---|---|
-| ![Historia: el motor M = T·R y sus 8 números](../public/capturas/historia.jpg) | ![Visualizador en tema claro con el nudo girado −110°](../public/capturas/visualizador-claro.jpg) |
-| **Laboratorio:** matrices contra motores con miles de figuras | **Experimentos:** la malla no colapsa al torcerse |
-| ![Laboratorio de rendimiento con 10 000 icosaedros](../public/capturas/laboratorio.jpg) | ![Experimento de torsión: matrices frente a motores PGA](../public/capturas/experimentos.jpg) |
-| **Documentación:** diagramas y este README dentro del sitio | **Portada** |
-| ![Diagrama de flujo del algoritmo](../public/capturas/documentacion.jpg) | ![Portada del sitio](../public/capturas/inicio.jpg) |
+| ![Story: the motor M = T·R and its 8 numbers](../public/capturas/historia.jpg) | ![Visualizer in the light theme with the knot turned −110°](../public/capturas/visualizador-claro.jpg) |
+| **Lab:** matrices versus motors with thousands of shapes | **Experiments:** the mesh does not collapse when twisted |
+| ![Performance lab with 10,000 icosahedra](../public/capturas/laboratorio.jpg) | ![Twist experiment: matrices versus PGA motors](../public/capturas/experimentos.jpg) |
+| **Documentation:** diagrams and this README inside the site | **Home page** |
+| ![Flowchart of the algorithm](../public/capturas/documentacion.jpg) | ![Home page of the site](../public/capturas/inicio.jpg) |
 
-Las capturas se generan solas desde el sitio publicado con `npm run capturas`
-(`scripts/capturas.mjs`, que usa Chrome sin ventana), una serie por idioma.
+The screenshots are generated from the published site with `npm run capturas`
+(`scripts/capturas.mjs`, which drives a headless Chrome), one set per language.
 
-## En 30 segundos: cómo funciona
+## In 30 seconds: how it works
 
 ```text
-Controles ──► CPU (chasles): recta L, rotor R, traslador T, motor M = T·R   ← una vez por cambio
-                 │  8 números: (s, e23, e31, e12) y (e01, e02, e03, e0123)
+Controls ──► CPU (chasles): line L, rotor R, translator T, motor M = T·R   ← once per change
+                 │  8 numbers: (s, e23, e31, e12) and (e01, e02, e03, e0123)
                  ▼
-          GPU (vertex shader): X' = M X M̃ en cada vértice                    ← cada frame
+          GPU (vertex shader): X' = M X M̃ at every vertex                   ← every frame
 ```
 
-- **Un punto** es un trivector: `P = x·e032 + y·e013 + z·e021 + e123`.
-- **Una recta** es un bivector, y se mueve con el mismo sándwich que los puntos: `L = T L₀ T̃`.
-- **Rotor:** `R = exp(−θ/2 · L)`; funciona igual aunque `L` no pase por el origen.
-- **Traslador:** `T = 1 − d/2 · (eje · e0)`. **Motor:** `M = T · R`.
+- **A point** is a trivector: `P = x·e032 + y·e013 + z·e021 + e123`.
+- **A line** is a bivector, and it moves with the same sandwich as points: `L = T L₀ T̃`.
+- **Rotor:** `R = exp(−θ/2 · L)`; it works the same even if `L` does not pass through the origin.
+- **Translator:** `T = 1 − d/2 · (axis · e0)`. **Motor:** `M = T · R`.
 
-Detalles en [Cómo funciona](#cómo-funciona) y [Convenciones PGA](#convenciones-pga). Los diagramas
-de módulos, clases, flujo y secuencia están en [DIAGRAMAS.md](DIAGRAMAS.md) y en la página
-Documentación del sitio.
+Details in [How it works](#how-it-works) and [PGA conventions](#pga-conventions). The module,
+class, flow and sequence diagrams are in [DIAGRAMAS.md](DIAGRAMAS.md) and on the Documentation
+page of the site.
 
-## Tecnologías
+## Technologies
 
-| Pieza | Uso |
+| Piece | Used for |
 |---|---|
-| [chasles](https://felipebeltraning.github.io/chasles/) | Álgebra geométrica PGA en la CPU y funciones GLSL del motor |
-| [Three.js](https://threejs.org/) + GLSL | Escena 3D y shaders que aplican el motor en la GPU |
-| [Vite 8](https://vite.dev/) | Servidor de desarrollo y build de las 5 páginas |
-| [Tailwind CSS 4](https://tailwindcss.com/) | Estilos y tema claro/oscuro |
-| [Mermaid](https://mermaid.js.org/) + [marked](https://marked.js.org/) | Diagramas y README dentro del sitio |
-| [Blender](https://www.blender.org/) | Las figuras 3D (`.glb`) |
-| GitHub Actions + Pages | Pruebas en cada PR y publicación automática |
+| [chasles](https://felipebeltraning.github.io/chasles/) | PGA geometric algebra on the CPU and the motor's GLSL functions |
+| [Three.js](https://threejs.org/) + GLSL | 3D scene and the shaders that apply the motor on the GPU |
+| [Vite 8](https://vite.dev/) | Development server and build of the pages |
+| [Tailwind CSS 4](https://tailwindcss.com/) | Styles and light/dark theme |
+| [Mermaid](https://mermaid.js.org/) + [marked](https://marked.js.org/) | Diagrams and README inside the site |
+| [Blender](https://www.blender.org/) | The 3D shapes (`.glb`) |
+| GitHub Actions + Pages | Tests on every PR and automatic publishing |
 
-## Requisitos
+## Requirements
 
-- Node.js 20.19+ o 22.12+ (lo exige Vite 8)
+- Node.js 20.19+ or 22.12+ (required by Vite 8)
 
-## Uso
+## Usage
 
 ```bash
-npm install     # instalar dependencias
-npm run dev     # servidor de desarrollo con recarga en caliente
-npm test        # pruebas del núcleo PGA (node:test)
-npm run build   # build de producción en dist/
-npm run preview # servir el build localmente
-npm run models  # regenerar las figuras de public/models/ con Blender
-npm run capturas # regenerar las capturas del README desde el sitio publicado
-npm run paginas # regenerar los .html de cada idioma tras cambiar un título o una descripción
+npm install     # install dependencies
+npm run dev     # development server with hot reload
+npm test        # tests (node:test)
+npm run build   # production build in dist/
+npm run preview # serve the build locally
+npm run models  # regenerate the shapes in public/models/ with Blender
+npm run capturas # regenerate the README screenshots from the published site
+npm run paginas # regenerate each language's .html after changing a title or a description
 ```
 
-## Integración continua y publicación
+## Continuous integration and publishing
 
-Dos flujos de GitHub Actions en `.github/workflows/`:
+Two GitHub Actions workflows in `.github/workflows/`:
 
-- **CI** (`ci.yml`): en cada pull request y en cada push a `main` instala las dependencias,
-  corre `npm test` y hace el build. Si algo falla, el PR lo muestra en rojo.
-- **Despliegue** (`deploy.yml`): en cada push a `main` corre las pruebas, compila el sitio con la
-  ruta del repositorio (`--base=/<repositorio>/`) y lo publica en GitHub Pages. También se puede
-  lanzar a mano desde la pestaña Actions.
+- **CI** (`ci.yml`): on every pull request and every push to `main` it installs the dependencies,
+  runs `npm test` and builds. If something fails, the PR shows it in red.
+- **Deploy** (`deploy.yml`): on every push to `main` it runs the tests, builds the site with the
+  repository path (`--base=/<repository>/`) and publishes it on GitHub Pages. It can also be
+  started by hand from the Actions tab.
 
-Para que el despliegue funcione, el repositorio debe tener GitHub Pages configurado con la opción
-*Settings → Pages → Source: GitHub Actions*. Se hace una sola vez.
+For the deploy to work, the repository must have GitHub Pages set to
+*Settings → Pages → Source: GitHub Actions*. This is done once.
 
-## Estructura
+## Structure
 
 ```
-├── index.html                     # Página de inicio (inglés; las de es/ y pt/ son iguales)
-├── visualizer.html                # Página del visualizador
-├── laboratorio.html               # Laboratorio de rendimiento
-├── experimentos.html              # Experimentos: ventajas de PGA
-├── documentacion.html             # Documentación: diagramas y este README
-├── es/, pt/                       # Las mismas 5 páginas en español y en portugués (npm run paginas)
-├── style.css                      # Tailwind v4 + colores del tema claro/oscuro
-├── vite.config.js                 # Plugins (Tailwind, GLSL) y páginas del sitio
+├── index.html                     # Home page (English; the ones in es/ and pt/ are the same)
+├── visualizer.html                # Visualizer page
+├── laboratorio.html               # Performance lab
+├── experimentos.html              # Experiments: advantages of PGA
+├── documentacion.html             # Documentation: diagrams and this README
+├── es/, pt/                       # The same 5 pages in Spanish and Portuguese (npm run paginas)
+├── style.css                      # Tailwind v4 + light/dark theme colours
+├── vite.config.js                 # Plugins (Tailwind, GLSL) and the site's pages
 ├── docs/
-│   ├── README.md                  # Este documento
-│   ├── DIAGRAMAS.md               # Diagramas en Mermaid (los dibujan GitHub y el sitio)
-│   └── en/, pt/                   # README y diagramas en inglés y en portugués
-├── public/                        # Archivos estáticos servidos tal cual
-│   ├── capturas/              # Capturas del README (npm run capturas); en/ y pt/ por idioma
-│   ├── models/                # Figuras .glb, todas de Blender
+│   ├── README.md                  # This document (GitHub shows it on the repository page)
+│   ├── DIAGRAMAS.md               # Mermaid diagrams (drawn by GitHub and by the site)
+│   └── es/, pt/                   # README and diagrams in Spanish and Portuguese
+├── public/                        # Static files served as they are
+│   ├── capturas/              # README screenshots (npm run capturas); es/ and pt/ per language
+│   ├── models/                # .glb shapes, all from Blender
 │   └── textures/texture.jpg
 ├── src/
-│   ├── entries/                   # Arranque de cada página (home, visualizer, lab, experiments, docs)
-│   ├── i18n/                      # Idiomas: textos (en.js, es.js, pt.js), páginas y plantilla HTML
+│   ├── entries/                   # Start-up of each page (home, visualizer, lab, experiments, docs)
+│   ├── i18n/                      # Languages: texts (en.js, es.js, pt.js), pages and HTML template
 │   ├── application/
-│   │   ├── AppController.js       # Visualizador: controles → motor (CPU) → GPU; figura y color
-│   │   ├── StoryController.js     # Inicio: el scroll mueve la escena de la historia
-│   │   ├── LabController.js       # Laboratorio: estadísticas en vivo, medición y CSV
-│   │   ├── ExperimentsController.js # Experimentos: cilindros, cubos y gráficas
-│   │   ├── driftWorker.js         # Simulación de deriva en un hilo aparte (Web Worker)
-│   │   ├── story/steps.js         # Escena y fórmulas de cada paso de la historia
-│   │   └── catalog.js             # Figuras y colores disponibles
-│   ├── core/                      # Matemática pura, sin dependencias del DOM
-│   │   ├── PgaEngine.js           # Puntos, rotores, trasladores y sándwich con chasles,
-│   │   │                          # y texto legible de cada elemento
-│   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
-│   │   ├── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
-│   │   └── experiments/           # skinning.js (torsión) y drift.js (error acumulado)
+│   │   ├── AppController.js       # Visualizer: controls → motor (CPU) → GPU; shape and colour
+│   │   ├── StoryController.js     # Home: scrolling moves the story scene
+│   │   ├── LabController.js       # Lab: live statistics, measurement and CSV
+│   │   ├── ExperimentsController.js # Experiments: cylinders, cubes and charts
+│   │   ├── driftWorker.js         # Drift simulation in a separate thread (Web Worker)
+│   │   ├── story/steps.js         # Scene and formulas of each story step
+│   │   └── catalog.js             # Available shapes and colours
+│   ├── core/                      # Pure maths, no DOM dependencies
+│   │   ├── PgaEngine.js           # Points, rotors, translators and the sandwich with chasles,
+│   │   │                          # and readable text for each element
+│   │   ├── MotionLogic.js         # Lines (createLine), X/Y/Z axes and computeMotor()
+│   │   ├── RigidMotionMath.js     # 4×4 matrix, 3×4 matrix and motor in closed form (no allocations)
+│   │   └── experiments/           # skinning.js (twist) and drift.js (accumulated error)
 │   └── infrastructure/
 │       ├── render/
-│       │   ├── SceneManager.js    # Escena, cámara orbital, luces y bucle de render
-│       │   ├── ReferenceAxes.js   # Ejes X/Y/Z (rojo/verde/azul) con etiquetas y rejilla
-│       │   ├── KeyboardNavigation.js # Moverse con W/A/S/D/Q/E
-│       │   ├── ModelLoader.js     # Carga de modelos .glb (con caché) y color
-│       │   ├── PgaMotorEffect.js  # Inyecta el motor PGA en los materiales de Three.js
-│       │   ├── MotionGuides.js    # Dibuja la recta de rotación L y la flecha de traslación
-│       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 5 métodos
-│       │   ├── ExperimentScenes.js # Experimentos: cilindros torcidos y cubos con deriva
+│       │   ├── SceneManager.js    # Scene, orbit camera, lights and render loop
+│       │   ├── ReferenceAxes.js   # X/Y/Z axes (red/green/blue) with labels and grid
+│       │   ├── KeyboardNavigation.js # Moving with W/A/S/D/Q/E
+│       │   ├── ModelLoader.js     # Loading .glb models (cached) and colour
+│       │   ├── PgaMotorEffect.js  # Injects the PGA motor into the Three.js materials
+│       │   ├── MotionGuides.js    # Draws the rotation line L and the translation arrow
+│       │   ├── BenchmarkScene.js  # Lab: N shapes with each of the 5 methods
+│       │   ├── ExperimentScenes.js # Experiments: twisted cylinders and drifting cubes
 │       │   └── shaders/
-│       │       ├── pgaMotor.glsl         # Motor único como uniform (usa chs_applyPoint de chasles/glsl)
-│       │       └── benchmarkMotion.glsl  # Motor por figura: desde la CPU o calculado en la GPU
+│       │       ├── pgaMotor.glsl         # One motor as a uniform (uses chs_applyPoint from chasles/glsl)
+│       │       └── benchmarkMotion.glsl  # One motor per shape: from the CPU or computed on the GPU
 │       └── ui/
-│           ├── SiteHeader.js      # Encabezado común: logo, navegación, idioma y tema
-│           ├── theme.js           # Tema claro/oscuro (sistema + preferencia guardada)
-│           ├── scrollSteps.js     # Paso activo y avance (0 a 1) según el scroll
-│           ├── lineChart.js       # Gráfica de líneas SVG accesible (leyenda, tooltip, tabla)
-│           ├── markdownView.js    # Markdown → HTML (marked) y diagramas (Mermaid, carga diferida)
-│           ├── pages/             # Maquetación de cada página (HomePage, VisualizerPage)
-│           └── controls.js        # Panel: recta, ángulo, distancia, animación, lectura de L/R/T/M
+│           ├── SiteHeader.js      # Shared header: logo, navigation, language and theme
+│           ├── theme.js           # Light/dark theme (system + saved preference)
+│           ├── scrollSteps.js     # Active step and progress (0 to 1) from the scroll
+│           ├── lineChart.js       # Accessible SVG line chart (legend, tooltip, table)
+│           ├── markdownView.js    # Markdown → HTML (marked) and diagrams (Mermaid, lazy-loaded)
+│           ├── pages/             # Layout of each page (HomePage, VisualizerPage...)
+│           └── controls.js        # Panel: line, angle, distance, animation, readout of L/R/T/M
 ├── scripts/
-│   ├── models.mjs                 # npm run models: busca Blender y genera las figuras
-│   ├── capturas.mjs               # npm run capturas: capturas del README con Chrome sin ventana
-│   ├── paginas.mjs                # npm run paginas: escribe los .html de cada página e idioma
-│   └── blender/figuras.py         # Script de Blender que crea y exporta las figuras (.glb)
+│   ├── models.mjs                 # npm run models: finds Blender and generates the shapes
+│   ├── capturas.mjs               # npm run capturas: README screenshots with headless Chrome
+│   ├── paginas.mjs                # npm run paginas: writes the .html of each page and language
+│   └── blender/figuras.py         # Blender script that creates and exports the shapes (.glb)
 └── tests/
-    ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
-    ├── rigid-motion.test.js       # Pruebas: matriz y motor del laboratorio hacen el mismo movimiento
-    ├── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
-    ├── i18n.test.js               # Pruebas: los tres idiomas tienen los mismos textos y los .html están al día
-    └── story.test.js              # Pruebas: la historia no retrocede y sus valores coinciden con el cálculo a mano
+    ├── pga.test.js                # Tests: rotation, translation and the shader formula
+    ├── rigid-motion.test.js       # Tests: the lab's matrix and motor make the same motion
+    ├── experiments.test.js        # Tests: twist (volume, rigidity) and drift
+    ├── i18n.test.js               # Tests: the three languages have the same texts and the .html files are up to date
+    └── story.test.js              # Tests: the story never goes back and its values match the hand calculation
 ```
 
-## Páginas
+## Pages
 
-| Página | Archivo | Contenido |
+| Page | File | Content |
 |---|---|---|
-| Inicio | `index.html` | Portada, público del proyecto, **historia contada con scroll**, tecnologías y equipo |
-| Visualizador | `visualizer.html` | El visor 3D interactivo con el panel de controles |
-| Laboratorio | `laboratorio.html` | Comparación de rendimiento: matrices vs motores PGA con miles de figuras |
-| Experimentos | `experimentos.html` | Torsión al doblar y error acumulado: ventajas de PGA que se ven y se miden |
-| Documentación | `documentacion.html` | Diagramas de módulos, clases, flujo y secuencia, y este README | README y diagramas dentro del sitio |
+| Home | `index.html` | Landing, who the project is for, **story told by scrolling**, technologies and team |
+| Visualizer | `visualizer.html` | The interactive 3D viewer with the control panel |
+| Lab | `laboratorio.html` | Performance comparison: matrices vs PGA motors with thousands of shapes |
+| Experiments | `experimentos.html` | Twisting a bent joint and accumulated error: advantages of PGA you can see and measure |
+| Documentation | `documentacion.html` | Module, class, flow and sequence diagrams, and this README |
 
-Para agregar una página: añadirla a `PAGES` en `src/i18n/languages.js`, escribir su título y su
-descripción en `meta` de `src/i18n/en.js`, `es.js` y `pt.js`, crear su entrada en `src/entries/` y
-ejecutar `npm run paginas`, que crea su `.html` en cada idioma. El build y la navegación la toman de
-esa lista.
+To add a page: add it to `PAGES` in `src/i18n/languages.js`, write its title and description in
+`meta` in `src/i18n/en.js`, `es.js` and `pt.js`, create its entry in `src/entries/` and run
+`npm run paginas`, which creates its `.html` in each language. The build and the navigation take it
+from that list.
 
-## Idiomas
+## Languages
 
-El sitio está en inglés (en la raíz), español (`/es/`) y portugués (`/pt/`), como la web de chasles.
-Los nombres de archivo son los mismos en los tres idiomas, así que los enlaces que ya se
-compartieron siguen funcionando. El selector del encabezado lleva a la misma página en otro idioma,
-y cada página declara sus versiones con `hreflang` y una vista previa para redes (Open Graph).
+The site is in English (at the root), Spanish (`/es/`) and Portuguese (`/pt/`), like the chasles
+site. File names are the same in all three languages, so links that were already shared keep
+working. The selector in the header goes to the same page in another language, and every page
+declares its versions with `hreflang` and a social preview (Open Graph).
 
-- Los textos están en `src/i18n/en.js`, `es.js` y `pt.js`, con las mismas claves (lo comprueba
-  `tests/i18n.test.js`). Las fórmulas no se traducen: los textos las citan con `{marcadores}`.
-- La documentación tiene su propia copia por idioma: `docs/` (español), `docs/en/` y `docs/pt/`.
-- En portugués se usan los términos habituales de la literatura: motor, rotor, translador, reta,
+- The texts are in `src/i18n/en.js`, `es.js` and `pt.js`, with the same keys (checked by
+  `tests/i18n.test.js`). Formulas are not translated: the texts cite them with `{placeholders}`.
+- The documentation has its own copy per language: `docs/` (English), `docs/es/` and `docs/pt/`.
+- The Portuguese version uses the usual terms of the literature: motor, rotor, translador, reta,
   álgebra geométrica projetiva.
 
-## Historia con scroll (inicio)
+## Scroll story (home page)
 
-La escena 3D queda fija mientras se recorren 8 pasos, con una idea cada uno: punto, recta, rotor,
-traslador, motor, mover una recta, girar alrededor de cualquier recta y tornillo (teorema de Chasles).
-El avance del scroll dentro de cada paso es la "barra de reproducción" de su animación; una barra
-sobre la escena muestra el avance de toda la historia y la tarjeta muestra los valores en vivo.
+The 3D scene stays fixed while you scroll through 8 steps, one idea each: point, line, rotor,
+translator, motor, moving a line, turning about any line, and screw (Chasles' theorem).
+The scroll progress inside each step is the "playhead" of its animation; a bar over the scene
+shows the progress of the whole story and the card shows the live values.
 
-- Las animaciones están en `src/application/story/steps.js` y los textos en `src/i18n/` (en
-  `story.steps`). Cada paso define `scene(t)` con t entre 0 y 1. La escena nunca retrocede: lo que se ve al final de un paso debe
-  coincidir con el inicio del siguiente (lo comprueba `tests/story.test.js`); lo demás solo aparece
-  o desaparece.
-- El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (chasles), con el mismo motor.
-- En celular y tablet la tarjeta va debajo de la escena y solo se ve la del paso activo.
-- Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
+- The animations are in `src/application/story/steps.js` and the texts in `src/i18n/` (under
+  `story.steps`). Each step defines `scene(t)` with t between 0 and 1. The scene never goes back:
+  what is seen at the end of a step must match the start of the next one (checked by
+  `tests/story.test.js`); everything else only appears or disappears.
+- The cube is moved by the GPU (shader) and the point P by the CPU (chasles), with the same motor.
+- On phones and tablets the card sits below the scene and only the active step's card is shown.
+- With "reduce motion" turned on in the system, each step shows its result directly.
 
-## Laboratorio de rendimiento
+## Performance lab
 
-Anima de 1 000 a 1 000 000 de figuras, cada una girando alrededor de su propio eje, con cinco
-métodos que producen **exactamente el mismo movimiento** y usan el mismo material:
+It animates from 1,000 to 1,000,000 shapes, each one turning about its own axis, with five
+methods that produce **exactly the same motion** and use the same material:
 
-| Método | Quién calcula | Datos CPU → GPU por frame |
+| Method | Who computes | CPU → GPU data per frame |
 |---|---|---|
-| A. Matriz 4×4 (CPU) | La CPU, una matriz 4×4 por figura | 64 bytes por figura |
-| E. Matriz 3×4 (CPU) | La CPU, la matriz sin la fila (0, 0, 0, 1) | 48 bytes por figura |
-| B. Motor PGA (CPU) | La CPU, un motor por figura | 32 bytes por figura |
-| D. Matriz (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
-| C. Motor PGA (GPU) | La GPU, a partir del tiempo | 4 bytes en total |
+| A. 4×4 matrix (CPU) | The CPU, one 4×4 matrix per shape | 64 bytes per shape |
+| E. 3×4 matrix (CPU) | The CPU, the matrix without the (0, 0, 0, 1) row | 48 bytes per shape |
+| B. PGA motor (CPU) | The CPU, one motor per shape | 32 bytes per shape |
+| D. Matrix (GPU) | The GPU, from the time | 4 bytes in total |
+| C. PGA motor (GPU) | The GPU, from the time | 4 bytes in total |
 
-Se comparan cambiando una sola cosa a la vez: **A, E y B** (representaciones calculadas en la CPU)
-y **D contra C** (matriz contra motor, calculados en la GPU). Así se distingue cuánto aporta usar
-la GPU y cuánto aporta PGA.
+They are compared by changing one thing at a time: **A, E and B** (representations computed on
+the CPU) and **D versus C** (matrix versus motor, computed on the GPU). That separates how much
+comes from using the GPU and how much comes from PGA.
 
-**Modo "Solo transferencia"** (apagar "Recalcular cada frame"): las transformaciones se calculan una
-vez y en cada frame solo se reenvían a la GPU, como si llegaran de un motor de física o de la red.
-Así se mide únicamente el costo de mover datos, que es donde importa el tamaño de cada
-representación. C y D sirven de referencia (lo que cuesta solo dibujar). Conviene usar icosaedros
-y muchas figuras para que dibujar pese poco.
+**"Transfer only" mode** (turn off "Recompute every frame"): the transforms are computed once
+and every frame they are only sent again to the GPU, as if they came from a physics engine or the
+network. That measures only the cost of moving data, which is where the size of each
+representation matters. C and D are the reference (what drawing alone costs). Use icosahedra and
+many shapes so that drawing weighs little.
 
-**Rondas**: con 3 o 5 rondas, el orden de los métodos cambia en cada una (la ronda r empieza por el
-método r) y la tabla muestra promedio ± desviación estándar. Una desviación grande indica una
-medición poco confiable.
+**Rounds**: with 3 or 5 rounds, the order of the methods changes in each one (round r starts with
+method r) and the table shows the mean ± the standard deviation. A large deviation means an
+unreliable measurement.
 
-Sobre el tamaño, con honestidad: el motor ocupa la mitad que una matriz 4×4, pero dos tercios de una
-3×4, y lo mismo que un cuaternión dual (que también usa 8 números). Su ventaja de tamaño es real
-frente a lo habitual en gráficos (4×4 o 3×4); las demás ventajas de PGA son de expresividad: una
-sola fórmula para puntos, rectas y planos, y rotaciones alrededor de cualquier recta.
+About size, to be fair: the motor takes half the space of a 4×4 matrix, but two thirds of a 3×4
+one, and the same as a dual quaternion (which also uses 8 numbers). Its size advantage is real
+against what graphics usually uses (4×4 or 3×4); the other advantages of PGA are about
+expressiveness: one formula for points, lines and planes, and rotations about any line.
 
-- Las fórmulas de A y E están escritas a mano y sin crear objetos (`RigidMotionMath.js`); B usa
-  `motor.fromRotationTranslation` de chasles, que tampoco crea objetos. Las pruebas comprueban que
-  los tres hacen el mismo movimiento.
-- "Medir todos los métodos" descarta 1 s de calentamiento y mide 4 s de cada uno por ronda: FPS,
-  ms por frame, peor frame (p95), ms de CPU y velocidad de envío a la GPU. Los resultados se
-  pueden copiar o descargar en CSV.
-- Para medir bien: ventana visible (si la pestaña está en segundo plano el navegador limita los
-  FPS), sin mover la cámara, con el mismo tamaño de ventana y, en portátiles, con el cargador
-  conectado. Los FPS no pasan de la frecuencia de la pantalla: si todos llegan al tope, hay que
-  subir la cantidad de figuras.
+- The formulas of A and E are written by hand without allocating objects (`RigidMotionMath.js`);
+  B uses chasles' `motor.fromRotationTranslation`, which does not allocate either. The tests check
+  that all three make the same motion.
+- "Measure all methods" discards 1 s of warm-up and measures 4 s of each per round: FPS,
+  ms per frame, worst frame (p95), CPU ms and the rate of data sent to the GPU. The results can be
+  copied or downloaded as CSV.
+- To measure well: keep the window visible (in a background tab the browser throttles the FPS),
+  don't move the camera, keep the same window size and, on laptops, keep the charger plugged in.
+  FPS cannot exceed the screen refresh rate: if every method hits the cap, raise the number of
+  shapes.
 
-## Experimentos: ventajas de PGA
+## Experiments: advantages of PGA
 
-En velocidad pura PGA y las matrices empatan (lo muestra el laboratorio). Estos experimentos
-miden ventajas de otro tipo, sobre la **forma** de los objetos:
+In raw speed PGA and matrices tie (the lab shows it). These experiments measure advantages of
+another kind, about the **shape** of objects:
 
-**1. Torsión al doblar** (`core/experiments/skinning.js`). Un cilindro con dos huesos; cada vértice
-mezcla el movimiento de ambos. Mezclar matrices ("linear blend skinning", lo habitual en videojuegos)
-no da una rotación: con 180° de torsión el centro colapsa a una línea (radio 0) y se pierde
-alrededor del 20 % del volumen. Mezclar motores PGA (equivalente a "dual quaternion skinning") y
-normalizar siempre da un movimiento rígido: el grosor se mantiene al 100 % y el volumen cerca del
-100 %. Al doblar mucho, la mezcla de motores puede abultar un poco la articulación.
+**1. Twisting a bent joint** (`core/experiments/skinning.js`). A cylinder with two bones; each
+vertex blends the motion of both. Blending matrices ("linear blend skinning", the usual choice in
+video games) does not give a rotation: with a 180° twist the middle collapses to a line (radius 0)
+and about 20 % of the volume is lost. Blending PGA motors (equivalent to "dual quaternion
+skinning") and normalizing always gives a rigid motion: the thickness stays at 100 % and the volume
+close to 100 %. With a strong bend, blending motors can make the joint bulge a little.
 
-**2. Error acumulado** (`core/experiments/drift.js`). Se componen hasta un millón de rotaciones
-pequeñas redondeando en cada paso (float64, float32, y float16/bfloat16 simulados). Resultados:
+**2. Accumulated error** (`core/experiments/drift.js`). Up to a million small rotations are
+composed, rounding at every step (float64, float32, and simulated float16/bfloat16). Results:
 
-- La matriz acumula **cizalla** (en bfloat16, más de 40° tras 100 000 pasos: la figura se aplasta);
-  el rotor tiene cizalla **cero exacto** con cualquier precisión, porque todo rotor no nulo es una
-  rotación por una escala uniforme.
-- El rotor **no** es más preciso en todo: su error de escala y de orientación puede ser igual o mayor
-  (en float32 su escala deriva más que la de la matriz). La ventaja es que su error es de un solo
-  tipo, inofensivo para la forma y fácil de corregir.
-- Corregir: normalizar un rotor (1 raíz) es algo más rápido que ortonormalizar una matriz
-  (Gram-Schmidt, 2 raíces): entre 1.2 y 1.8 veces en nuestras pruebas, ambos sin crear objetos.
+- The matrix accumulates **shear** (in bfloat16, more than 40° after 100,000 steps: the shape gets
+  squashed); the rotor has **exactly zero** shear at any precision, because every non-zero rotor is
+  a rotation times a uniform scale.
+- The rotor is **not** more accurate across the board: its scale and orientation errors can be
+  equal or larger (in float32 its scale drifts more than the matrix's). The advantage is that its
+  error is of a single kind, harmless to the shape and easy to fix.
+- Fixing it: normalizing a rotor (1 square root) is somewhat faster than orthonormalizing a
+  matrix (Gram-Schmidt, 2 square roots): 1.2 to 1.8 times in our tests, neither allocating objects.
 
-Las gráficas usan una paleta validada para daltonismo y contraste en ambos temas (azul = PGA,
-naranja = matrices), con leyenda, etiquetas directas y tabla con los datos.
+The charts use a palette checked for colour blindness and contrast in both themes (blue = PGA,
+orange = matrices), with a legend, direct labels and a data table.
 
-## Tema claro y oscuro
+## Light and dark theme
 
-El botón del encabezado (junto al selector de idioma) cambia el tema en todo el sitio. La primera vez se usa el del sistema
-operativo; después se recuerda el elegido (`localStorage`). Los colores están definidos por su
-función en `style.css` (`bg-panel`, `text-fg`, `border-edge`, `text-rotor`, `text-recta`,
-`text-traslador`...), así que un componente nuevo se adapta solo a los dos temas.
-La escena 3D también cambia: rejilla, ejes y guías usan tonos que contrastan con cada fondo.
+The button in the header (next to the language selector) switches the theme across the whole
+site. The first time, the operating system's theme is used; after that, the chosen one is
+remembered (`localStorage`). Colours are defined by their role in `style.css` (`bg-panel`,
+`text-fg`, `border-edge`, `text-rotor`, `text-recta`, `text-traslador`...), so a new component
+adapts to both themes on its own. The 3D scene changes too: grid, axes and guides use tones that
+contrast with each background.
 
-## Controles del visor
+## Viewer controls
 
-| Acción | Control |
+| Action | Control |
 |---|---|
-| Girar la cámara | Arrastrar con el ratón |
-| Zoom | Rueda del ratón |
-| Desplazar la cámara | Clic derecho y arrastrar |
-| Moverse por la escena | Clic en el visor y luego W / A / S / D |
-| Bajar / subir | Q / E |
-| Moverse más rápido | Mantener Shift |
-| Volver a la vista inicial | R |
+| Orbit the camera | Drag with the mouse |
+| Zoom | Mouse wheel |
+| Pan the camera | Right click and drag |
+| Move through the scene | Click the viewer, then W / A / S / D |
+| Down / up | Q / E |
+| Move faster | Hold Shift |
+| Back to the initial view | R |
 
-Los ejes siguen la convención habitual: **X rojo, Y verde, Z azul**. La recta de rotación `L`
-es la línea ámbar discontinua y la flecha rosa es la traslación.
+The axes follow the usual convention: **X red, Y green, Z blue**. The rotation line `L`
+is the dashed amber line and the pink arrow is the translation.
 
-## Figuras
+## Shapes
 
-Todas las figuras salen de **Blender**:
+All the shapes come from **Blender**:
 
-- `cube.glb` lo exportó el equipo a mano.
-- Esfera, toro, nudo, icosaedro, cono y **Suzanne** (la mona de Blender) los genera el script
-  `scripts/blender/figuras.py`. Usa primitivas, una curva con perfil circular para el nudo y
-  subdivisión para Suzanne; centra cada figura, la escala a 2 unidades y la exporta como `.glb`.
-  Suzanne es asimétrica, así que se ve claramente hacia dónde quedó orientada tras rotarla.
+- `cube.glb` was exported by hand by the team.
+- Sphere, torus, knot, icosahedron, cone and **Suzanne** (Blender's monkey) are generated by the
+  script `scripts/blender/figuras.py`. It uses primitives, a curve with a circular profile for the
+  knot and subdivision for Suzanne; it centres each shape, scales it to 2 units and exports it as
+  `.glb`. Suzanne is asymmetric, so you can clearly see which way she faces after a rotation.
 
-Para regenerarlas hace falta Blender 4.1 o superior:
+Regenerating them needs Blender 4.1 or later:
 
 ```bash
-npm run models                                  # busca Blender en el PATH y en las rutas habituales
-BLENDER="C:\ruta\a\blender.exe" npm run models  # o indicando la ruta
+npm run models                                  # looks for Blender on the PATH and in the usual places
+BLENDER="C:\path\to\blender.exe" npm run models # or with its path
 ```
 
-Para añadir o reemplazar una figura de Blender a mano:
+To add or replace a Blender shape by hand:
 
-1. En Blender: *Archivo → Exportar → glTF 2.0*, formato **glTF Binary (.glb)**.
-   Conviene que mida unas 2 unidades (de -1 a 1, como el cubo) y que esté centrada en el origen.
-2. Copiar el archivo a `public/models/`.
-3. Agregar o editar su entrada en `src/application/catalog.js` y su nombre en `catalog.figures` de
-   `src/i18n/en.js`, `es.js` y `pt.js`.
+1. In Blender: *File → Export → glTF 2.0*, format **glTF Binary (.glb)**.
+   It should measure about 2 units (from -1 to 1, like the cube) and be centred on the origin.
+2. Copy the file to `public/models/`.
+3. Add or edit its entry in `src/application/catalog.js` and its name in `catalog.figures` in
+   `src/i18n/en.js`, `es.js` and `pt.js`.
 
-## Cómo funciona
+## How it works
 
-1. **Controles** (`controls.js`): el usuario elige eje, ángulo y distancia.
-2. **CPU** (`MotionLogic.js` + chasles): se calcula el motor `M = T·R` una vez por cambio.
-   Solo 8 números: rotor `(s, e23, e31, e12)` y parte ideal `(e01, e02, e03, e0123)`.
-3. **GPU** (`pgaMotor.glsl`): el vertex shader recibe esos 8 números como dos `vec4` y aplica
-   el motor a cada vértice (rota y traslada) y a cada normal (solo rota), con `chs_applyPoint` y
-   `chs_applyDirection` de `chasles/glsl`.
+1. **Controls** (`controls.js`): the user picks the axis, angle and distance.
+2. **CPU** (`MotionLogic.js` + chasles): the motor `M = T·R` is computed once per change.
+   Just 8 numbers: the rotor `(s, e23, e31, e12)` and the ideal part `(e01, e02, e03, e0123)`.
+3. **GPU** (`pgaMotor.glsl`): the vertex shader receives those 8 numbers as two `vec4` and applies
+   the motor to every vertex (rotates and translates) and every normal (rotates only), with
+   `chs_applyPoint` and `chs_applyDirection` from `chasles/glsl`.
 
-Las funciones del shader hacen la misma cuenta que `motor.sandwichVec3` y `motor.sandwichDirection`
-de chasles (lo comprueban las pruebas de chasles en GPU), y `npm test` compara `sandwichVec3` con
-el producto sándwich `M P M̃`.
+The shader functions do the same computation as chasles' `motor.sandwichVec3` and
+`motor.sandwichDirection` (checked by chasles' GPU tests), and `npm test` compares `sandwichVec3`
+with the sandwich product `M P M̃`.
 
-## Convenciones PGA
+## PGA conventions
 
-- Base de chasles (estilo bivector.net): `e23, e31, e12` y `e032, e013, e021`. Un motor se guarda como
-  `(s, e23, e31, e12 | e01, e02, e03, e0123)`, un punto como `(x, y, z, w)` y una recta como
-  `(dirección | momento)`.
-- Punto `(x, y, z)` → `x·e032 + y·e013 + z·e021 + e123`.
-- Recta por el punto `p` con dirección `d`: se construye por el origen (`d.x·e23 + d.y·e31 + d.z·e12`)
-  y se lleva a `p` con un traslador: `L = T L₀ T̃`. Es el mismo sándwich que mueve puntos.
-- Rotor alrededor de la recta `L`: `R = exp(-θ/2 · L)` (regla de la mano derecha). Funciona igual
-  si `L` no pasa por el origen; con matrices habría que trasladar, rotar y volver a trasladar.
-- Traslador según el vector `v`: `T = 1 - (v.x·e01 + v.y·e02 + v.z·e03)/2`.
-- Motor: `M = T·R` (primero rota, luego traslada): `motor.mul(out, T, R)` aplica primero `R`.
-  Se aplica con el sándwich `M X M̃`.
+- chasles basis (bivector.net style): `e23, e31, e12` and `e032, e013, e021`. A motor is stored as
+  `(s, e23, e31, e12 | e01, e02, e03, e0123)`, a point as `(x, y, z, w)` and a line as
+  `(direction | moment)`.
+- Point `(x, y, z)` → `x·e032 + y·e013 + z·e021 + e123`.
+- Line through the point `p` with direction `d`: it is built through the origin
+  (`d.x·e23 + d.y·e31 + d.z·e12`) and carried to `p` with a translator: `L = T L₀ T̃`. It is the same
+  sandwich that moves points.
+- Rotor about the line `L`: `R = exp(-θ/2 · L)` (right-hand rule). It works the same if `L` does
+  not pass through the origin; with matrices you would have to translate, rotate and translate back.
+- Translator by the vector `v`: `T = 1 - (v.x·e01 + v.y·e02 + v.z·e03)/2`.
+- Motor: `M = T·R` (rotate first, then translate): `motor.mul(out, T, R)` applies `R` first.
+  It is applied with the sandwich `M X M̃`.
 
-## Proyecto hermano: chasles
+## Sister project: chasles
 
-De este visualizador nació **[chasles](https://github.com/FelipeBeltranING/chasles)**, una librería
-de PGA para la web publicada en npm (`npm install chasles`), y hoy el visualizador la usa para la
-matemática y los shaders. Tiene motores, puntos, rectas y planos
-en TypeScript, shaders GLSL y WGSL (f32 y f16) y un adaptador para Three.js, sin dependencias.
-El visualizador sirve para *ver* y *aprender* la PGA; chasles, para *usarla* en tus propios
-proyectos.
+This visualizer gave birth to **[chasles](https://github.com/FelipeBeltranING/chasles)**, a PGA
+library for the web published on npm (`npm install chasles`), and today the visualizer uses it for
+the maths and the shaders. It has motors, points, lines and planes in TypeScript, GLSL and WGSL
+shaders (f32 and f16) and a Three.js adapter, with no dependencies. The visualizer is for *seeing*
+and *learning* PGA; chasles is for *using* it in your own projects.
 
-## Autores
+## Authors
 
 Martin Pineda, David Beltrán.

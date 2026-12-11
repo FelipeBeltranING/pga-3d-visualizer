@@ -45,8 +45,8 @@ export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0, lin
                 return false; // el resto de bloques de código, como siempre
             },
             // Las capturas viven en public/capturas/. El README las enlaza como
-            // "../public/capturas/x.jpg" desde docs/ o "../../public/capturas/en/x.jpg" desde
-            // docs/en/ (rutas que entiende GitHub), y el sitio las sirve en BASE_URL + "capturas/...".
+            // "../public/capturas/x.jpg" desde docs/ o "../../public/capturas/es/x.jpg" desde
+            // docs/es/ (rutas que entiende GitHub), y el sitio las sirve en BASE_URL + "capturas/...".
             image({ href, title, text }) {
                 const local = href.match(/^(?:\.\.\/)+public\/(.*)$/);
                 const src = local ? `${PUBLIC_BASE}${local[1]}` : href;

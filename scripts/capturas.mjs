@@ -5,11 +5,11 @@
 // la captura en public/capturas/. Así el README y la página de Documentación usan las mismas
 // imágenes, y se pueden regenerar cuando cambie el sitio.
 //
-// Hay una serie por idioma: public/capturas/ (español, la del README de docs/), public/capturas/en/
-// y public/capturas/pt/ (las de docs/en/ y docs/pt/).
+// Hay una serie por idioma, en la misma carpeta que sus páginas: public/capturas/ (inglés, la del
+// README de docs/), public/capturas/es/ y public/capturas/pt/ (las de docs/es/ y docs/pt/).
 //
 //   npm run capturas                                   # desde el sitio en GitHub Pages
-//   IDIOMAS=en,pt npm run capturas                     # solo esos idiomas
+//   IDIOMAS=es,pt npm run capturas                     # solo esos idiomas
 //   SITIO=http://localhost:4173/ npm run capturas      # desde `npm run preview`
 //   CHROME="C:\ruta\a\chrome.exe" npm run capturas     # si Chrome no está en la ruta habitual
 import { spawn } from 'node:child_process';
@@ -158,7 +158,7 @@ async function main() {
         const solo = process.env.SOLO?.split(',');
         const idiomas = process.env.IDIOMAS?.split(',');
         for (const idioma of LANGUAGES.filter((l) => !idiomas || idiomas.includes(l.code))) {
-            const carpeta = idioma.code === 'es' ? '' : `${idioma.code}/`;
+            const carpeta = idioma.dir;
             mkdirSync(join(OUT, carpeta), { recursive: true });
             for (const c of CAPTURAS.filter((x) => !solo || solo.includes(x.archivo))) {
                 // El tema se guarda en localStorage antes de abrir la página
