@@ -174,6 +174,11 @@
     transform: none;
   }
 
+  /* En celular y tablet la tarjeta pasa sobre la escena: solo se ve la del paso activo */
+  @media (width < 64rem) {
+    .story-step:not(.is-active) [data-card] { opacity: 0; }
+  }
+
   /* Tecnologías: cada logo con el color de su marca (--brand, y --brand-dark en tema oscuro) */
   .brand { color: var(--brand); }
   .dark .brand { color: var(--brand-dark, var(--brand)); }

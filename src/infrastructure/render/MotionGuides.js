@@ -66,11 +66,13 @@ export class MotionGuides {
      * @param {{x:number,y:number,z:number}} params.axis Dirección de la recta de rotación.
      * @param {{x:number,y:number,z:number}} params.translation Vector de traslación t.
      * @param {{x:number,y:number,z:number}} [params.translationStart] Punto donde empieza la flecha.
+     * @param {number} [params.draw] Cuánto de la recta se dibuja (0..1), desde su extremo de abajo.
      */
-    update({ pivot, axis, translation, translationStart = { x: 0, y: 0, z: 0 } }) {
+    update({ pivot, axis, translation, translationStart = { x: 0, y: 0, z: 0 }, draw = 1 }) {
         const p = new THREE.Vector3(pivot.x, pivot.y, pivot.z);
         const d = new THREE.Vector3(axis.x, axis.y, axis.z).normalize().multiplyScalar(LINE_HALF_LENGTH);
-        this.lineGeometry.setFromPoints([p.clone().sub(d), p.clone().add(d)]);
+        const start = p.clone().sub(d);
+        this.lineGeometry.setFromPoints([start, start.clone().addScaledVector(d, 2 * Math.max(draw, 1e-3))]);
         this.rotationLine.computeLineDistances(); // necesario para que se vea discontinua
         this.pivotMarker.position.copy(p);
 

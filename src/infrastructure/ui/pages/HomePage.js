@@ -74,7 +74,7 @@ const liveReadout = (key) => {
         return `
           <div class="grid grid-cols-4 gap-1 tabular-nums text-xs" aria-label="Los 8 coeficientes del motor">
             ${MOTOR_BLADES.map(([blade, color], i) => `
-              <div class="bg-page p-2 text-center">
+              <div class="bg-page p-2 text-center transition-opacity duration-300">
                 <div class="${color}">${blade}</div>
                 <div data-motor-index="${i}" class="text-fg">0.000</div>
               </div>`).join('')}
@@ -84,11 +84,11 @@ const liveReadout = (key) => {
     return `<p><span class="${color}">${label}</span> = <span data-live="${key}" class="break-words text-fg"></span></p>`;
 };
 
-const storyStep = (step, index, total) => `
+const storyStep = (step) => `
   <!-- Cada paso es alto (su scroll es la animación) y su tarjeta queda fija mientras dura -->
-  <li class="story-step min-h-[110vh] pb-[10vh]">
-    <article data-card class="sticky top-[calc(var(--header-h)+45vh+0.75rem)] w-full space-y-4 bg-panel p-6 md:p-8 lg:top-[calc(var(--header-h)+15vh)]">
-      <p class="tabular-nums text-sm text-subtle">${index + 1} de ${total}</p>
+  <li class="story-step min-h-[110vh] lg:pb-[10vh]">
+    <!-- En celular la tarjeta va por encima de la escena: ningún texto queda tapado -->
+    <article data-card class="sticky top-[calc(var(--header-h)+45vh+0.75rem)] z-20 w-full space-y-4 bg-panel p-6 md:p-8 lg:top-[calc(var(--header-h)+15vh)] lg:z-auto">
       <h3 class="text-3xl leading-tight text-fg">${step.title}</h3>
       <div class="space-y-3 text-muted">${step.body}</div>
       <div class="space-y-1 bg-chip p-3 tabular-nums text-sm" aria-live="off">
@@ -105,10 +105,16 @@ const story = (steps) => `
       <!-- Escena fija mientras se recorren los pasos. En celular queda arriba y las tarjetas pasan por debajo -->
       <div class="sticky top-[var(--header-h)] z-10 h-[45vh] bg-page py-3 lg:z-0 lg:h-[calc(100vh-var(--header-h))] lg:bg-transparent lg:py-6">
         <div id="story-canvas" role="img" aria-label="Escena 3D que acompaña la explicación"
-          class="relative h-full overflow-hidden bg-stage"></div>
+          class="relative h-full overflow-hidden bg-stage">
+          <!-- Avance de la historia: se llena con el scroll -->
+          <div aria-hidden="true" class="absolute inset-x-0 top-0 z-10 h-1.5">
+            <div data-story-progress class="h-full origin-left bg-fg dark:bg-accent" style="transform: scaleX(0)"></div>
+          </div>
+        </div>
       </div>
-      <ol class="relative">
-        ${steps.map((step, i) => storyStep(step, i, steps.length)).join('')}
+      <!-- El espacio de abajo deja la escena fija hasta que termina el último paso -->
+      <ol class="relative pb-[40vh]">
+        ${steps.map(storyStep).join('')}
       </ol>
     </div>
   </section>`;

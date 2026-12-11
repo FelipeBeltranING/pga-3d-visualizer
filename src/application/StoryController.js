@@ -13,6 +13,7 @@ import { FIGURES, COLORS, modelUrl } from './catalog.js';
 const CAMERA_POSITION = new THREE.Vector3(5, 4.5, 8.5);
 const CAMERA_TARGET = new THREE.Vector3(1, 0.8, 0);
 const POINT_COLORS = { dark: 0xffffff, light: 0x171717 };
+const TRAIL_SAMPLES = 240;
 
 // La animación de cada paso ocupa el primer 80 % de su scroll; el resto deja ver el resultado
 const HOLD = 0.8;
@@ -52,10 +53,16 @@ export class StoryController {
         );
         scene.add(this.point);
 
+        // Rastro de P en los pasos que lo piden: se precalcula entero y el scroll decide cuánto se dibuja
+        this.trails = STORY_STEPS.map((step) => (step.trail ? this.#createTrail(step) : null));
+        for (const trail of this.trails) if (trail) scene.add(trail);
+        this.progressBar = this.canvasContainer.querySelector('[data-story-progress]');
+
         onThemeChange((theme) => {
             this.sceneManager.setTheme(theme);
             this.guides.setTheme(theme);
             this.point.material.color.setHex(POINT_COLORS[theme] ?? POINT_COLORS.dark);
+            for (const trail of this.trails) trail?.material.color.setHex(POINT_COLORS[theme] ?? POINT_COLORS.dark);
         });
 
         this.scroll = trackScrollSteps(this.stepElements);
@@ -72,6 +79,32 @@ export class StoryController {
         }
     }
 
+    /** Las posiciones de P a lo largo de todo el paso, movido por el motor de cada instante. */
+    #createTrail(step) {
+        const positions = new Float32Array((TRAIL_SAMPLES + 1) * 3);
+        for (let i = 0; i <= TRAIL_SAMPLES; i++) {
+            const p = pointCoords(applyMotorToPoint(this.#motorFor(step.scene(i / TRAIL_SAMPLES)).M, createPoint(STORY_POINT.x, STORY_POINT.y, STORY_POINT.z)));
+            positions.set([p.x, p.y, p.z], i * 3);
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        // Como la flecha de traslación, se dibuja encima del modelo para que la hélice se vea entera
+        const trail = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: POINT_COLORS.dark, depthTest: false }));
+        trail.renderOrder = 1;
+        trail.visible = false;
+        return trail;
+    }
+
+    #motorFor(s) {
+        return computeMotorParts({
+            axis: 'Y',
+            angle: (s.angleDeg * Math.PI) / 180,
+            distance: s.distance,
+            translationAxis: s.translationAxis,
+            pivot: s.pivot,
+        });
+    }
+
     #render() {
         const { index, progress } = this.scroll.read();
         // Con "reducir movimiento" se muestra directamente el resultado de cada paso
@@ -83,12 +116,15 @@ export class StoryController {
         const step = STORY_STEPS[index];
         const s = step.scene(t);
 
-        const { L, R, T, M } = computeMotorParts({
-            axis: 'Y',
-            angle: (s.angleDeg * Math.PI) / 180,
-            distance: s.distance,
-            translationAxis: s.translationAxis,
-            pivot: s.pivot,
+        const { L, R, T, M } = this.#motorFor(s);
+
+        // Avance de toda la historia, en la barra sobre la escena
+        if (this.progressBar) this.progressBar.style.transform = `scaleX(${(index + t) / STORY_STEPS.length})`;
+
+        this.trails.forEach((trail, i) => {
+            if (!trail) return;
+            trail.visible = i === index;
+            trail.geometry.setDrawRange(0, Math.floor(t * TRAIL_SAMPLES) + 1);
         });
 
         // GPU: el modelo
@@ -109,6 +145,7 @@ export class StoryController {
             axis: AXIS_VECTORS.Y,
             translation: { x: axis.x * s.distance, y: axis.y * s.distance, z: axis.z * s.distance },
             translationStart: pointCoords(applyMotorToPoint(R, createPoint(0, 0, 0))),
+            draw: s.lineDraw,
         });
         this.guides.setLineVisible(s.showLine);
         if (!s.showArrow) this.guides.translationArrow.visible = false;
@@ -130,8 +167,12 @@ export class StoryController {
             el.textContent = values[el.dataset.live]?.() ?? '';
         });
 
+        // Los 8 números del motor se encienden uno a uno con el scroll
+        const lit = Math.round(s.motorReveal * 8);
         stepElement.querySelectorAll('[data-motor-index]').forEach((el) => {
-            el.textContent = M[Number(el.dataset.motorIndex)].toFixed(3);
+            const i = Number(el.dataset.motorIndex);
+            el.textContent = M[i].toFixed(3);
+            el.parentElement.style.opacity = i < lit ? '1' : '0.25';
         });
     }
 }
