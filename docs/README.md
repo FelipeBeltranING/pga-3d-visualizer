@@ -28,7 +28,7 @@ a cada vértice en un shader de [Three.js](https://threejs.org/).
 
 | Inicio: la historia se cuenta con el scroll | Visualizador en tema claro |
 |---|---|
-| ![Historia: un punto y una recta como elementos del álgebra](../public/capturas/historia.jpg) | ![Visualizador en tema claro con el nudo girado −110°](../public/capturas/visualizador-claro.jpg) |
+| ![Historia: el motor M = T·R y sus 8 números](../public/capturas/historia.jpg) | ![Visualizador en tema claro con el nudo girado −110°](../public/capturas/visualizador-claro.jpg) |
 | **Laboratorio:** matrices contra motores con miles de figuras | **Experimentos:** la malla no colapsa al torcerse |
 | ![Laboratorio de rendimiento con 10 000 icosaedros](../public/capturas/laboratorio.jpg) | ![Experimento de torsión: matrices frente a motores PGA](../public/capturas/experimentos.jpg) |
 | **Documentación:** diagramas y este README dentro del sitio | **Portada** |
