@@ -88,7 +88,14 @@ const CAPTURAS = [
     { archivo: 'inicio.jpg', pagina: '', tema: 'dark', espera: 3500 },
     {
         archivo: 'historia.jpg', pagina: '', tema: 'dark', espera: 3500,
-        preparar: ['window.scrollTo(0, window.innerHeight * 2.4)'], despues: 2500,
+        // El paso del motor casi al final: la escena con M = T·R y sus 8 números encendidos
+        preparar: [`(() => {
+            const paso = document.querySelectorAll('.story-step')[4];
+            const r = paso.getBoundingClientRect();
+            window.scrollTo(0, window.scrollY + r.top - innerHeight * 0.6 + 0.9 * r.height);
+            return 'ok';
+        })()`],
+        despues: 2500,
     },
     {
         archivo: 'visualizador.jpg', pagina: 'visualizer.html', tema: 'dark', espera: 3500,
