@@ -65,8 +65,11 @@ export class SceneManager {
         this.resizeObserver = new ResizeObserver(() => this.#resize());
         this.resizeObserver.observe(this.container);
 
-        this.clock = new THREE.Clock();
-        this.renderer.setAnimationLoop(() => this.#renderFrame());
+        // Timer (no Clock, obsoleto desde three r183): con connect(document) no da un salto de tiempo
+        // al volver a una pestaña que estuvo en segundo plano
+        this.timer = new THREE.Timer();
+        this.timer.connect(document);
+        this.renderer.setAnimationLoop((timestamp) => this.#renderFrame(timestamp));
     }
 
     /**
@@ -107,6 +110,7 @@ export class SceneManager {
     /** Detiene el bucle de render y libera los recursos de WebGL. */
     dispose() {
         this.renderer.setAnimationLoop(null);
+        this.timer.dispose();
         this.orbitControls.dispose();
         this.keyboard?.dispose();
         this.resizeObserver.disconnect();
@@ -137,9 +141,10 @@ export class SceneManager {
         this.renderer.setSize(width, height);
     }
 
-    #renderFrame() {
-        const delta = this.clock.getDelta();
-        const elapsed = this.clock.elapsedTime;
+    #renderFrame(timestamp) {
+        this.timer.update(timestamp);
+        const delta = this.timer.getDelta();
+        const elapsed = this.timer.getElapsed();
         for (const callback of this.updateCallbacks) callback(delta, elapsed);
         this.keyboard?.update(delta);
         this.orbitControls.update();
