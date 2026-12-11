@@ -75,7 +75,7 @@ export const createLineChart = (container, options) => {
     const plot = container.querySelector('[data-plot]');
     const table = container.querySelector('[data-table]');
     const tooltip = document.createElement('div');
-    tooltip.className = 'pointer-events-none absolute z-10 hidden rounded-lg border border-edge bg-panel px-3 py-2 text-xs text-fg shadow-lg';
+    tooltip.className = 'pointer-events-none absolute z-10 hidden bg-fg px-3 py-2 text-xs text-page shadow-lg';
 
     let data = null;
     let marker = null;
@@ -104,15 +104,15 @@ export const createLineChart = (container, options) => {
         const yTicks = yLog ? logTicks(...yDom) : linearTicks(...yDom);
         for (const t of yTicks) {
             el('line', { x1: MARGIN.left, x2: width - MARGIN.right, y1: y(t), y2: y(t), stroke: 'var(--edge)', 'stroke-width': 1 }, svg);
-            el('text', { x: MARGIN.left - 8, y: y(t), 'text-anchor': 'end', 'dominant-baseline': 'middle', fill: 'var(--subtle)', 'font-size': 11 }, svg).textContent = yFormat(t);
+            el('text', { x: MARGIN.left - 8, y: y(t), 'text-anchor': 'end', 'dominant-baseline': 'middle', fill: 'var(--subtle)', 'font-size': 13 }, svg).textContent = yFormat(t);
         }
         const xTicks = xLog ? logTicks(...xDomain) : linearTicks(...xDomain, 6);
         for (const t of xTicks) {
-            el('text', { x: x(t), y: HEIGHT - MARGIN.bottom + 18, 'text-anchor': 'middle', fill: 'var(--subtle)', 'font-size': 11 }, svg).textContent = xFormat(t);
+            el('text', { x: x(t), y: HEIGHT - MARGIN.bottom + 18, 'text-anchor': 'middle', fill: 'var(--subtle)', 'font-size': 13 }, svg).textContent = xFormat(t);
         }
         el('line', { x1: MARGIN.left, x2: width - MARGIN.right, y1: HEIGHT - MARGIN.bottom, y2: HEIGHT - MARGIN.bottom, stroke: 'var(--subtle)', 'stroke-width': 1 }, svg);
-        el('text', { x: (MARGIN.left + width - MARGIN.right) / 2, y: HEIGHT - 6, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 }, svg).textContent = xLabel;
-        el('text', { x: 14, y: (MARGIN.top + HEIGHT - MARGIN.bottom) / 2, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12, transform: `rotate(-90 14 ${(MARGIN.top + HEIGHT - MARGIN.bottom) / 2})` }, svg).textContent = yLabel;
+        el('text', { x: (MARGIN.left + width - MARGIN.right) / 2, y: HEIGHT - 6, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 13 }, svg).textContent = xLabel;
+        el('text', { x: 14, y: (MARGIN.top + HEIGHT - MARGIN.bottom) / 2, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 13, transform: `rotate(-90 14 ${(MARGIN.top + HEIGHT - MARGIN.bottom) / 2})` }, svg).textContent = yLabel;
 
         // Marcador vertical (p. ej. el ángulo actual)
         if (marker != null) {
@@ -128,7 +128,7 @@ export const createLineChart = (container, options) => {
             if (last) {
                 const ly = y(clampY(last.y));
                 el('circle', { cx: x(last.x), cy: ly, r: 4, fill: `var(${s.colorVar})`, stroke: 'var(--panel-solid)', 'stroke-width': 2 }, svg);
-                el('text', { x: x(last.x) + 8, y: ly + (s.labelOffset ?? 0), 'dominant-baseline': 'middle', fill: 'var(--fg)', 'font-size': 11 }, svg).textContent = s.short ?? s.label;
+                el('text', { x: x(last.x) + 8, y: ly + (s.labelOffset ?? 0), 'dominant-baseline': 'middle', fill: 'var(--fg)', 'font-size': 13 }, svg).textContent = s.short ?? s.label;
             }
         }
 
@@ -151,9 +151,9 @@ export const createLineChart = (container, options) => {
                 dots[i].setAttribute('visibility', ok ? 'visible' : 'hidden');
                 if (ok) { dots[i].setAttribute('cx', cx); dots[i].setAttribute('cy', y(clampY(v))); }
             });
-            tooltip.innerHTML = `<div class="mb-1 font-semibold">${xLabel}: ${xFormat(xs[best])}</div>` + series.map((s) => `
+            tooltip.innerHTML = `<div class="mb-1 font-medium">${xLabel}: ${xFormat(xs[best])}</div>` + series.map((s) => `
               <div class="flex items-center gap-2"><span class="inline-block h-2 w-2 rounded-full" style="background:var(${s.colorVar})"></span>
-              ${s.label}: <span class="font-mono">${Number.isFinite(s.values[best]?.y) ? yFormat(s.values[best].y) : '—'}</span></div>`).join('');
+              ${s.label}: <span class="tabular-nums">${Number.isFinite(s.values[best]?.y) ? yFormat(s.values[best].y) : '—'}</span></div>`).join('');
             tooltip.classList.remove('hidden');
             const left = Math.min(cx + 12, width - tooltip.offsetWidth - 4);
             tooltip.style.left = `${left}px`;
@@ -173,7 +173,7 @@ export const createLineChart = (container, options) => {
 
         // Tabla accesible
         table.innerHTML = `
-          <table class="w-full text-left font-mono">
+          <table class="w-full text-left tabular-nums">
             <thead><tr><th class="pr-3 font-sans">${xLabel}</th>${series.map((s) => `<th class="pr-3 font-sans">${s.label}</th>`).join('')}</tr></thead>
             <tbody>${xs.map((v, i) => `<tr><td class="pr-3">${xFormat(v)}</td>${series.map((s) => `<td class="pr-3">${Number.isFinite(s.values[i]?.y) ? yFormat(s.values[i].y) : '—'}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>`;

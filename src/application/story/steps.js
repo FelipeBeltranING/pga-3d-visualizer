@@ -27,7 +27,7 @@ const state = (overrides) => ({
     ...overrides,
 });
 
-const math = (text) => `<span class="font-mono text-fg">${text}</span>`;
+const math = (text) => `<span class="tabular-nums text-fg">${text}</span>`;
 
 export const STORY_STEPS = [
     {

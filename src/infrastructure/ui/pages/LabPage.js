@@ -29,28 +29,28 @@ export const METHOD_INFO = {
     },
 };
 
-const fieldTitle = (text) => `<legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-rotor">${text}</legend>`;
+const fieldTitle = (text) => `<legend class="mb-2 text-sm font-medium text-rotor">${text}</legend>`;
 
 const select = (name, label, options) => `
   <label class="block space-y-1 text-sm">
     <span>${label}</span>
     <select data-input="${name}"
-      class="w-full cursor-pointer rounded-lg border border-edge bg-chip px-3 py-2 text-sm text-fg">
+      class="w-full cursor-pointer rounded-lg bg-chip px-3 py-2 text-sm text-fg">
       ${options.map(({ value, text }) => `<option value="${value}" class="bg-page">${text}</option>`).join('')}
     </select>
   </label>`;
 
 const stat = (key, label) => `
-  <div class="rounded-lg border border-edge bg-chip p-2">
-    <div class="text-[11px] uppercase tracking-wide text-subtle">${label}</div>
-    <div data-stat="${key}" class="font-mono text-base text-fg">—</div>
+  <div class="rounded-lg bg-chip p-2">
+    <div class="text-xs text-subtle">${label}</div>
+    <div data-stat="${key}" class="tabular-nums text-base text-fg">—</div>
   </div>`;
 
 const methodOption = ([id, { letter, name, detail }]) => `
-  <label class="flex cursor-pointer gap-3 rounded-xl border border-edge p-3 transition-colors hover:bg-chip has-[:checked]:border-rotor has-[:checked]:bg-chip">
-    <input type="radio" name="method" value="${id}" class="mt-1 accent-sky-500">
+  <label class="flex cursor-pointer gap-3 border-l-4 border-transparent bg-chip p-3 transition-colors has-[:checked]:border-fg">
+    <input type="radio" name="method" value="${id}" class="mt-1 accent-[var(--fg)]">
     <span>
-      <span class="block font-semibold text-fg">${letter}. ${name}</span>
+      <span class="block font-medium text-fg">${letter}. ${name}</span>
       <span class="block text-xs text-subtle">${detail}</span>
     </span>
   </label>`;
@@ -60,13 +60,13 @@ const panel = (figures) => {
     const entries = Object.entries(METHOD_INFO);
     const group = (g) => entries.filter(([, info]) => info.group === g).map(methodOption).join('');
     return `
-  <h2 class="mb-4 text-lg font-bold text-fg">Laboratorio</h2>
+  <h2 class="mb-4 text-lg font-medium text-fg">Laboratorio</h2>
 
   <fieldset class="mb-5 space-y-2">
     ${fieldTitle('Método')}
-    <p class="text-xs font-semibold text-subtle">Calcula la CPU</p>
+    <p class="text-xs font-medium text-subtle">Calcula la CPU</p>
     <div class="space-y-2" role="radiogroup" aria-label="Métodos que calcula la CPU">${group('CPU')}</div>
-    <p class="pt-2 text-xs font-semibold text-subtle">Calcula la GPU</p>
+    <p class="pt-2 text-xs font-medium text-subtle">Calcula la GPU</p>
     <div class="space-y-2" role="radiogroup" aria-label="Métodos que calcula la GPU">${group('GPU')}</div>
   </fieldset>
 
@@ -74,10 +74,10 @@ const panel = (figures) => {
     ${fieldTitle('Escena')}
     ${select('count', 'Cantidad de figuras', COUNTS.map((n) => ({ value: n, text: n.toLocaleString('es-CO') })))}
     ${select('figure', 'Figura', figures.map(({ id, name }) => ({ value: id, text: name })))}
-    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-edge p-3 hover:bg-chip">
-      <input type="checkbox" data-input="recompute" class="mt-1 accent-sky-500" checked>
+    <label class="flex cursor-pointer items-start gap-3 bg-chip p-3">
+      <input type="checkbox" data-input="recompute" class="mt-1 accent-[var(--fg)]" checked>
       <span>
-        <span class="block text-sm font-semibold text-fg">Recalcular cada frame</span>
+        <span class="block text-sm font-medium text-fg">Recalcular cada frame</span>
         <span class="block text-xs text-subtle">Apágalo para medir <strong>solo el envío de datos</strong>: las
         transformaciones se calculan una vez y se reenvían en cada frame, como si llegaran de un motor de física
         o de la red. Ahí se nota el tamaño de cada representación.</span>
@@ -102,7 +102,7 @@ const panel = (figures) => {
     ${fieldTitle('Medición')}
     ${select('rounds', 'Rondas (el orden de los métodos cambia en cada una)', ROUNDS.map((n) => ({ value: n, text: n === 1 ? '1 ronda' : `${n} rondas` })))}
     <button type="button" data-action="measure"
-      class="w-full rounded-lg bg-rotor py-2.5 text-sm font-semibold text-page transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
+      class="button button-small w-full">
       Medir todos los métodos
     </button>
     <p data-estimate class="text-xs text-subtle"></p>
@@ -122,41 +122,41 @@ const panel = (figures) => {
 export const EMPTY_RESULTS = '<tr><td colspan="9" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir todos los métodos".</td></tr>';
 
 const results = `
-  <section aria-labelledby="results-title" class="mt-6 rounded-2xl border border-edge bg-panel p-5">
+  <section aria-labelledby="results-title" class="mt-6 rounded-2xl bg-panel p-5">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 id="results-title" class="text-lg font-bold text-fg">Resultados</h2>
+        <h2 id="results-title" class="text-lg font-medium text-fg">Resultados</h2>
         <p class="text-xs text-subtle">Con varias rondas se muestra el promedio ± la desviación estándar. En cada grupo se resalta el mejor.</p>
       </div>
       <div class="flex flex-wrap gap-2 text-sm">
-        <button type="button" data-action="copy" class="rounded-lg border border-edge px-3 py-1.5 font-semibold text-fg hover:bg-chip">Copiar CSV</button>
-        <button type="button" data-action="download" class="rounded-lg border border-edge px-3 py-1.5 font-semibold text-fg hover:bg-chip">Descargar CSV</button>
-        <button type="button" data-action="clear" class="rounded-lg border border-edge px-3 py-1.5 font-semibold text-muted hover:bg-chip">Borrar</button>
+        <button type="button" data-action="copy" class="button button-quiet button-small">Copiar CSV</button>
+        <button type="button" data-action="download" class="button button-quiet button-small">Descargar CSV</button>
+        <button type="button" data-action="clear" class="button button-quiet button-small">Borrar</button>
       </div>
     </div>
     <div class="overflow-x-auto">
       <table class="w-full min-w-[900px] text-left text-sm">
-        <thead class="text-xs uppercase tracking-wide text-subtle">
+        <thead class="text-xs text-subtle">
           <tr class="border-b border-edge">
-            <th class="py-2 pr-3 font-semibold">Método</th>
-            <th class="py-2 pr-3 font-semibold">Modo</th>
-            <th class="py-2 pr-3 font-semibold">Escena</th>
-            <th class="py-2 pr-3 text-right font-semibold">FPS <span class="font-normal text-subtle">(mediana)</span></th>
-            <th class="py-2 pr-3 text-right font-semibold">ms / frame</th>
-            <th class="py-2 pr-3 text-right font-semibold">Peor frame (p95)</th>
-            <th class="py-2 pr-3 text-right font-semibold">ms de CPU</th>
-            <th class="py-2 pr-3 text-right font-semibold">Datos / frame</th>
-            <th class="py-2 text-right font-semibold">Envío a la GPU</th>
+            <th class="py-2 pr-3 font-medium">Método</th>
+            <th class="py-2 pr-3 font-medium">Modo</th>
+            <th class="py-2 pr-3 font-medium">Escena</th>
+            <th class="py-2 pr-3 text-right font-medium">FPS <span class="font-normal text-subtle">(mediana)</span></th>
+            <th class="py-2 pr-3 text-right font-medium">ms / frame</th>
+            <th class="py-2 pr-3 text-right font-medium">Peor frame (p95)</th>
+            <th class="py-2 pr-3 text-right font-medium">ms de CPU</th>
+            <th class="py-2 pr-3 text-right font-medium">Datos / frame</th>
+            <th class="py-2 text-right font-medium">Envío a la GPU</th>
           </tr>
         </thead>
-        <tbody data-results class="font-mono text-fg">${EMPTY_RESULTS}</tbody>
+        <tbody data-results class="tabular-nums text-fg">${EMPTY_RESULTS}</tbody>
       </table>
     </div>
   </section>`;
 
 const card = (title, body) => `
-  <article class="rounded-2xl border border-edge bg-panel p-5">
-    <h3 class="mb-2 font-semibold text-fg">${title}</h3>
+  <article class="rounded-2xl bg-panel p-5">
+    <h3 class="mb-2 font-medium text-fg">${title}</h3>
     <p class="text-sm text-muted">${body}</p>
   </article>`;
 
@@ -178,19 +178,19 @@ const explanation = `
 
 /** @param {{ id: string, name: string }[]} figures Figuras disponibles. */
 export const labPage = (figures) => `
-  <main id="main" class="mx-auto w-full max-w-[1600px] px-4 pb-12">
+  <main id="main" class="frame pb-12">
     <div class="py-4">
-      <h1 class="text-2xl font-bold text-fg">Laboratorio de rendimiento</h1>
+      <h1 class="text-3xl leading-tight text-fg md:text-4xl">Laboratorio de rendimiento</h1>
       <p class="text-sm text-subtle">Matrices contra motores PGA con miles de figuras moviéndose a la vez. Prueba hasta donde llega tu equipo.</p>
     </div>
     <section aria-label="Escena del laboratorio" class="flex flex-col gap-4 lg:flex-row">
-      <div id="lab-canvas" class="relative min-w-0 flex-1 h-[60vh] min-h-[400px] ${VIEWER_HEIGHT} overflow-hidden rounded-2xl border border-edge bg-viewer">
-        <div class="pointer-events-none absolute left-3 top-3 rounded-lg border border-edge bg-panel/80 px-3 py-2 font-mono text-xs text-fg backdrop-blur-sm">
+      <div id="lab-canvas" class="relative min-w-0 flex-1 h-[60vh] min-h-[400px] ${VIEWER_HEIGHT} overflow-hidden rounded-2xl bg-viewer">
+        <div class="pointer-events-none absolute left-3 top-3 bg-page px-3 py-2 tabular-nums text-xs text-fg">
           <span data-overlay="method"></span> · <span data-overlay="mode"></span> · <span data-stat="fps">—</span> FPS
         </div>
       </div>
       <aside id="lab-panel" aria-label="Controles del laboratorio"
-        class="shrink-0 overflow-y-auto rounded-2xl border border-edge bg-panel p-5 text-muted lg:w-96 ${VIEWER_HEIGHT}">
+        class="shrink-0 overflow-y-auto rounded-2xl bg-panel p-5 text-muted lg:w-96 ${VIEWER_HEIGHT}">
         ${panel(figures)}
       </aside>
     </section>
