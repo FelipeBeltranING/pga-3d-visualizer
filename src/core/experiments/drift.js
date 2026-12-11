@@ -41,7 +41,12 @@ const createRandom = (seed) => {
     };
 };
 
-const quatMul = (a, b) => [
+/**
+ * Producto de rotores, guardados como cuaterniones (w, x, y, z) = (s, −e23, −e31, −e12):
+ * es rotor.mul de chasles (las pruebas lo comprueban). Se escribe aquí a mano porque la simulación
+ * redondea cada resultado a float64, float16 o bfloat16, y chasles solo trabaja con Float32Array.
+ */
+export const rotorMul = (a, b) => [
     a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
     a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
     a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
@@ -151,9 +156,9 @@ export const simulateDrift = ({ steps, bits, angleDeg = 0.5, seed = 2026, sample
         const dq = [Math.cos(angle / 2), r * Math.cos(phi) * s, r * Math.sin(phi) * s, z * s];
 
         // Cada representación guarda sus números en la precisión elegida
-        rotor = quatMul(rotor, dq.map(round)).map(round);
+        rotor = rotorMul(rotor, dq.map(round)).map(round);
         matrix = matMul(matrix, quatToMatrix(dq).map(round)).map(round);
-        reference = normalizeRotor(quatMul(reference, dq));
+        reference = normalizeRotor(rotorMul(reference, dq));
 
         if (checkpoints.has(step)) {
             const m = matrixDeformation(matrix);

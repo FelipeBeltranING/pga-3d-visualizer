@@ -5,9 +5,11 @@
 // Hay varias versiones del MISMO movimiento, para compararlas en igualdad de condiciones:
 //  - writeMatrix: matriz 4×4 (lo habitual en gráficos, 16 números).
 //  - writeMatrix3x4: la misma matriz sin la última fila (0, 0, 0, 1), que siempre es igual (12 números).
-//  - writeMotor:  motor PGA M = T·R (8 números).
-// ganja.js no se usa aquí porque crea objetos en cada operación (sería injusto para PGA);
-// las pruebas comparan estas fórmulas con ganja.js para asegurar que son correctas.
+//  - writeMotor:  motor PGA M = T·R (8 números), con chasles.
+// chasles, como estas matrices, usa fórmulas cerradas y no crea objetos en cada operación, así que
+// la comparación es justa. Las pruebas comprueban que los tres hacen el mismo movimiento.
+
+import { motor } from 'chasles';
 
 /**
  * Escribe la matriz 4×4 (orden por columnas, como Three.js/WebGL) en out[o .. o+15].
@@ -46,32 +48,25 @@ export const writeMatrix3x4 = (out, o, ax, ay, az, angle, tx, ty, tz) => {
     out[o + 8] = xz - wy; out[o + 9] = yz + wx; out[o + 10] = 1 - (xx + yy); out[o + 11] = tz;
 };
 
+const tmpMotor = motor.create();
+const tmpQuat = [0, 0, 0, 1];
+const tmpTranslation = [0, 0, 0];
+
 /**
- * Escribe el motor M = T·R en out[o .. o+7] con el orden que usa el shader:
- * (s, e12, e13, e23, e01, e02, e03, e0123).
+ * Escribe el motor M = T·R en out[o .. o+7], en el orden de chasles, que es el que lee el shader:
+ * (s, e23, e31, e12 | e01, e02, e03, e0123).
  *
- * R = exp(−θ/2 · L) con L = ax·e23 − ay·e13 + az·e12 (la recta del eje, regla de la mano derecha):
- *   R = cos(θ/2) − sin(θ/2)·L
- * T = 1 + D con D = −(tx·e01 + ty·e02 + tz·e03)/2. Como D² = 0:
- *   M = T·R = R + D·R, y D·R solo tiene parte ideal (e01, e02, e03, e0123).
+ * Gira θ alrededor del eje unitario a (cuaternión (a·sin(θ/2), cos(θ/2))) y luego traslada t:
+ * motor.fromRotationTranslation de chasles.
  */
 export const writeMotor = (out, o, ax, ay, az, angle, tx, ty, tz) => {
     const h = angle * 0.5;
     const sn = Math.sin(h);
-    const s = Math.cos(h);
-    const r12 = -sn * az;
-    const r13 = sn * ay;
-    const r23 = -sn * ax;
-    const d1 = -0.5 * tx, d2 = -0.5 * ty, d3 = -0.5 * tz;
-
-    out[o] = s;
-    out[o + 1] = r12;
-    out[o + 2] = r13;
-    out[o + 3] = r23;
-    out[o + 4] = s * d1 - d2 * r12 - d3 * r13;
-    out[o + 5] = s * d2 + d1 * r12 - d3 * r23;
-    out[o + 6] = s * d3 + d1 * r13 + d2 * r23;
-    out[o + 7] = d1 * r23 - d2 * r13 + d3 * r12;
+    tmpQuat[0] = ax * sn; tmpQuat[1] = ay * sn; tmpQuat[2] = az * sn; tmpQuat[3] = Math.cos(h);
+    tmpTranslation[0] = tx; tmpTranslation[1] = ty; tmpTranslation[2] = tz;
+    const m = motor.fromRotationTranslation(tmpMotor, tmpQuat, tmpTranslation);
+    out[o] = m[0]; out[o + 1] = m[1]; out[o + 2] = m[2]; out[o + 3] = m[3];
+    out[o + 4] = m[4]; out[o + 5] = m[5]; out[o + 6] = m[6]; out[o + 7] = m[7];
 };
 
 /** Cantidad de números por instancia que hay que enviar a la GPU en cada método. */

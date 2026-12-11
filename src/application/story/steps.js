@@ -36,7 +36,7 @@ export const STORY_STEPS = [
         body: `
             <p>En PGA un punto no es una lista de coordenadas: es un elemento del álgebra, un <em>trivector</em>.
             Este punto <strong class="text-fg">P</strong> está en (2.4, 1.2, 0.6).</p>
-            <p>${math('P = e123 − x·e023 + y·e013 − z·e012')}</p>`,
+            <p>${math('P = x·e032 + y·e013 + z·e021 + e123')}</p>`,
         live: ['P'],
         scene: (t) => state({ pointScale: segment(t, 0, 0.6) }),
     },
@@ -45,7 +45,7 @@ export const STORY_STEPS = [
         title: 'Una recta es un bivector',
         body: `
             <p>Las rectas también son elementos del álgebra. La recta vertical por el origen es
-            ${math('L₀ = −e13')}.</p>
+            ${math('L₀ = e31')}.</p>
             <p>Para moverla se usa el <strong class="text-fg">mismo producto sándwich</strong> que mueve puntos:
             ${math('L = T L₀ T̃')}. Al bajar, un traslador la lleva desde x = 2.5 hasta el origen.</p>`,
         live: ['L'],

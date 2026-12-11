@@ -1,45 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PGA, createPoint, pointCoords, applyMotor } from '../src/core/PgaEngine.js';
+import { createPoint, pointCoords, applyMotorToPoint } from '../src/core/PgaEngine.js';
 import {
-    createCylinder, upperBoneMotion, motorFromRotationTranslation, motorToRotationTranslation,
-    blendMotors, skinWithMatrices, skinWithMotors, meshVolume, middleRingRadius, volumeCurve,
+    createCylinder, upperBoneMotion, upperBoneMotor,
+    skinWithMatrices, skinWithMotors, meshVolume, middleRingRadius, volumeCurve,
 } from '../src/core/experiments/skinning.js';
 import {
     createRounder, matrixDeformation, rotorDeformation, orthonormalize, normalizeRotor, simulateDrift,
 } from '../src/core/experiments/drift.js';
 
 const close = (a, b, eps, label) => assert.ok(Math.abs(a - b) < eps, `${label}: esperado ${b}, obtenido ${a}`);
-const toGanja = (m) => PGA.Coeff(0, m[0], 8, m[1], 9, m[2], 10, m[3], 5, m[4], 6, m[5], 7, m[6], 15, m[7]);
 
 // ---------- Experimento 1: torsión ----------
 
-test('motorFromRotationTranslation mueve los puntos igual que la rotación + traslación', () => {
+test('el motor del hueso de arriba mueve los puntos igual que la rotación + traslación', () => {
     const motion = upperBoneMotion(70, 35, 3);
-    const M = toGanja(motorFromRotationTranslation(motion.q, motion.t));
+    const M = upperBoneMotor(motion);
     const out = new Float32Array(3);
     skinWithMatrices(out, { positions: new Float32Array([0.3, 2.5, -0.2]), weights: new Float32Array([1]) }, motion);
-    const p = pointCoords(applyMotor(M, createPoint(0.3, 2.5, -0.2)));
+    const p = pointCoords(applyMotorToPoint(M, createPoint(0.3, 2.5, -0.2)));
     close(p.x, out[0], 1e-5, 'x');
     close(p.y, out[1], 1e-5, 'y');
     close(p.z, out[2], 1e-5, 'z');
 });
 
-test('motorToRotationTranslation deshace motorFromRotationTranslation (aunque el motor esté escalado)', () => {
-    const motion = upperBoneMotion(120, -40, 3);
-    const m = motorFromRotationTranslation(motion.q, motion.t).map((v) => v * 3.7);
-    const { q, t } = motorToRotationTranslation(m);
-    motion.q.forEach((v, i) => close(q[i], v, 1e-12, `q[${i}]`));
-    motion.t.forEach((v, i) => close(t[i], v, 1e-12, `t[${i}]`));
-});
-
-test('blendMotors toma el camino corto (M y −M son el mismo movimiento)', () => {
-    const m = motorFromRotationTranslation([0.6, 0, 0.8, 0], [1, 0, 0]);
-    const neg = m.map((v) => -v);
-    const a = blendMotors([1, 0, 0, 0, 0, 0, 0, 0], m, 0.5);
-    const b = blendMotors([1, 0, 0, 0, 0, 0, 0, 0], neg, 0.5);
-    a.forEach((v, i) => close(b[i], v, 1e-12, `componente ${i}`));
+test('el motor del hueso deja fija la articulación (0, h/2, 0)', () => {
+    const M = upperBoneMotor(upperBoneMotion(120, -40, 3));
+    const p = pointCoords(applyMotorToPoint(M, createPoint(0, 1.5, 0)));
+    close(p.x, 0, 1e-5, 'x');
+    close(p.y, 1.5, 1e-5, 'y');
+    close(p.z, 0, 1e-5, 'z');
 });
 
 test('con peso 0 o 1 ambas técnicas coinciden con el movimiento de cada hueso', () => {

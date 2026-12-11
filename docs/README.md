@@ -3,7 +3,7 @@
 **Rotación y traslación interactiva de figuras 3D con Álgebra Geométrica Proyectiva** · repositorio `pga-3d-visualizer`
 
 Rota y traslada figuras 3D con **Álgebra Geométrica Proyectiva (PGA)**, Cl(3,0,1). La CPU calcula
-un **motor** de 8 números con [ganja.js](https://github.com/enkimute/ganja.js) y la GPU lo aplica
+un **motor** de 8 números con [chasles](https://felipebeltraning.github.io/chasles/) y la GPU lo aplica
 a cada vértice en un shader de [Three.js](https://threejs.org/).
 
 > **Pruébalo en el navegador, sin instalar nada:**
@@ -40,13 +40,13 @@ Las capturas se generan solas desde el sitio publicado con `npm run capturas`
 ## En 30 segundos: cómo funciona
 
 ```text
-Controles ──► CPU (ganja.js): recta L, rotor R, traslador T, motor M = T·R   ← una vez por cambio
-                 │  8 números: (s, e12, e13, e23) y (e01, e02, e03, e0123)
+Controles ──► CPU (chasles): recta L, rotor R, traslador T, motor M = T·R   ← una vez por cambio
+                 │  8 números: (s, e23, e31, e12) y (e01, e02, e03, e0123)
                  ▼
           GPU (vertex shader): X' = M X M̃ en cada vértice                    ← cada frame
 ```
 
-- **Un punto** es un trivector: `P = e123 − x·e023 + y·e013 − z·e012`.
+- **Un punto** es un trivector: `P = x·e032 + y·e013 + z·e021 + e123`.
 - **Una recta** es un bivector, y se mueve con el mismo sándwich que los puntos: `L = T L₀ T̃`.
 - **Rotor:** `R = exp(−θ/2 · L)`; funciona igual aunque `L` no pase por el origen.
 - **Traslador:** `T = 1 − d/2 · (eje · e0)`. **Motor:** `M = T · R`.
@@ -59,7 +59,7 @@ Documentación del sitio.
 
 | Pieza | Uso |
 |---|---|
-| [ganja.js](https://github.com/enkimute/ganja.js) | Álgebra geométrica PGA en la CPU |
+| [chasles](https://felipebeltraning.github.io/chasles/) | Álgebra geométrica PGA en la CPU y funciones GLSL del motor |
 | [Three.js](https://threejs.org/) + GLSL | Escena 3D y shaders que aplican el motor en la GPU |
 | [Vite 8](https://vite.dev/) | Servidor de desarrollo y build de las 5 páginas |
 | [Tailwind CSS 4](https://tailwindcss.com/) | Estilos y tema claro/oscuro |
@@ -124,8 +124,8 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │   │   ├── story/steps.js         # Texto y escena de cada paso de la historia
 │   │   └── catalog.js             # Figuras y colores disponibles
 │   ├── core/                      # Matemática pura, sin dependencias del DOM
-│   │   ├── PgaEngine.js           # Álgebra, puntos, rotores, trasladores, sándwich,
-│   │   │                          # empaquetado del motor para la GPU
+│   │   ├── PgaEngine.js           # Puntos, rotores, trasladores y sándwich con chasles,
+│   │   │                          # y texto legible de cada elemento
 │   │   ├── MotionLogic.js         # Rectas (createLine), ejes X/Y/Z y computeMotor()
 │   │   ├── RigidMotionMath.js     # Matriz 4×4, 3×4 y motor en fórmulas cerradas (sin asignaciones)
 │   │   └── experiments/           # skinning.js (torsión) y drift.js (error acumulado)
@@ -140,8 +140,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │       │   ├── BenchmarkScene.js  # Laboratorio: N figuras con cada uno de los 5 métodos
 │       │   ├── ExperimentScenes.js # Experimentos: cilindros torcidos y cubos con deriva
 │       │   └── shaders/
-│       │       ├── pgaMotorCore.glsl     # Aplicar un motor (R, D) a puntos y normales
-│       │       ├── pgaMotor.glsl         # Motor único como uniform (visualizador, historia)
+│       │       ├── pgaMotor.glsl         # Motor único como uniform (usa chs_applyPoint de chasles/glsl)
 │       │       └── benchmarkMotion.glsl  # Motor por figura: desde la CPU o calculado en la GPU
 │       └── ui/
 │           ├── SiteHeader.js      # Encabezado común: logo, navegación, botón de tema
@@ -157,7 +156,7 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 │   └── blender/figuras.py         # Script de Blender que crea y exporta las figuras (.glb)
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
-    ├── rigid-motion.test.js       # Pruebas: matriz y motor cerrados contra ganja.js
+    ├── rigid-motion.test.js       # Pruebas: matriz y motor del laboratorio hacen el mismo movimiento
     └── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
 ```
 
@@ -182,7 +181,7 @@ cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra 
 
 - Para cambiar textos o animaciones: `src/application/story/steps.js`. Cada paso define
   `scene(t)` con t entre 0 y 1; el final de un paso debe coincidir con el inicio del siguiente.
-- El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (ganja.js), con el mismo motor.
+- El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (chasles), con el mismo motor.
 - Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
 
 ## Laboratorio de rendimiento
@@ -217,8 +216,9 @@ Sobre el tamaño, con honestidad: el motor ocupa la mitad que una matriz 4×4, p
 frente a lo habitual en gráficos (4×4 o 3×4); las demás ventajas de PGA son de expresividad: una
 sola fórmula para puntos, rectas y planos, y rotaciones alrededor de cualquier recta.
 
-- Las fórmulas de A, E y B están escritas a mano y sin crear objetos (`RigidMotionMath.js`), y las
-  pruebas las comparan con ganja.js: usar ganja.js por figura haría perder a PGA por la librería.
+- Las fórmulas de A y E están escritas a mano y sin crear objetos (`RigidMotionMath.js`); B usa
+  `motor.fromRotationTranslation` de chasles, que tampoco crea objetos. Las pruebas comprueban que
+  los tres hacen el mismo movimiento.
 - "Medir todos los métodos" descarta 1 s de calentamiento y mide 4 s de cada uno por ronda: FPS,
   ms por frame, peor frame (p95), ms de CPU y velocidad de envío a la GPU. Los resultados se
   pueden copiar o descargar en CSV.
@@ -304,32 +304,35 @@ Para añadir o reemplazar una figura de Blender a mano:
 ## Cómo funciona
 
 1. **Controles** (`controls.js`): el usuario elige eje, ángulo y distancia.
-2. **CPU** (`MotionLogic.js` + ganja.js): se calcula el motor `M = T·R` una vez por cambio.
-   Solo 8 números: rotor `(s, e12, e13, e23)` y parte ideal `(e01, e02, e03, e0123)`.
+2. **CPU** (`MotionLogic.js` + chasles): se calcula el motor `M = T·R` una vez por cambio.
+   Solo 8 números: rotor `(s, e23, e31, e12)` y parte ideal `(e01, e02, e03, e0123)`.
 3. **GPU** (`pgaMotor.glsl`): el vertex shader recibe esos 8 números como dos `vec4` y aplica
-   el motor a cada vértice (rota y traslada) y a cada normal (solo rota).
+   el motor a cada vértice (rota y traslada) y a cada normal (solo rota), con `chs_applyPoint` y
+   `chs_applyDirection` de `chasles/glsl`.
 
-El cálculo del shader está replicado en JS (`motorToRigid`) y `npm test` lo compara con el
-producto sándwich `M X M̃` de ganja.js.
+Las funciones del shader hacen la misma cuenta que `motor.sandwichVec3` y `motor.sandwichDirection`
+de chasles (lo comprueban las pruebas de chasles en GPU), y `npm test` compara `sandwichVec3` con
+el producto sándwich `M P M̃`.
 
 ## Convenciones PGA
 
-- Punto `(x, y, z)` → `e123 - x·e023 + y·e013 - z·e012`.
-- Recta por el punto `p` con dirección `d`: se construye por el origen (`d.x·e23 - d.y·e13 + d.z·e12`)
+- Base de chasles (estilo bivector.net): `e23, e31, e12` y `e032, e013, e021`. Un motor se guarda como
+  `(s, e23, e31, e12 | e01, e02, e03, e0123)`, un punto como `(x, y, z, w)` y una recta como
+  `(dirección | momento)`.
+- Punto `(x, y, z)` → `x·e032 + y·e013 + z·e021 + e123`.
+- Recta por el punto `p` con dirección `d`: se construye por el origen (`d.x·e23 + d.y·e31 + d.z·e12`)
   y se lleva a `p` con un traslador: `L = T L₀ T̃`. Es el mismo sándwich que mueve puntos.
 - Rotor alrededor de la recta `L`: `R = exp(-θ/2 · L)` (regla de la mano derecha). Funciona igual
   si `L` no pasa por el origen; con matrices habría que trasladar, rotar y volver a trasladar.
-- Traslador en la dirección ideal `D`: `T = 1 - d/2 · D`.
-- Motor: `M = T·R` (primero rota, luego traslada). Se aplica con el sándwich `M X M̃`.
-
-En ganja.js los operadores `*`, `>>>`, etc. solo funcionan dentro de `PGA.inline(...)`.
-El proyecto usa la API estática (`PGA.Mul`, `PGA.sw`, `PGA.exp`), que funciona en JS normal
-y no se rompe al minificar.
+- Traslador según el vector `v`: `T = 1 - (v.x·e01 + v.y·e02 + v.z·e03)/2`.
+- Motor: `M = T·R` (primero rota, luego traslada): `motor.mul(out, T, R)` aplica primero `R`.
+  Se aplica con el sándwich `M X M̃`.
 
 ## Proyecto hermano: chasles
 
 De este visualizador nació **[chasles](https://github.com/FelipeBeltranING/chasles)**, una librería
-de PGA para la web publicada en npm (`npm install chasles`). Tiene motores, puntos, rectas y planos
+de PGA para la web publicada en npm (`npm install chasles`), y hoy el visualizador la usa para la
+matemática y los shaders. Tiene motores, puntos, rectas y planos
 en TypeScript, shaders GLSL y WGSL (f32 y f16) y un adaptador para Three.js, sin dependencias.
 El visualizador sirve para *ver* y *aprender* la PGA; chasles, para *usarla* en tus propios
 proyectos.

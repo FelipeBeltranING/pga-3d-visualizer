@@ -1,5 +1,5 @@
 import { Vector4 } from 'three';
-import pgaMotorCore from './shaders/pgaMotorCore.glsl';
+import { motorGLSL } from 'chasles/glsl';
 import pgaMotorChunk from './shaders/pgaMotor.glsl';
 
 /**
@@ -12,7 +12,9 @@ import pgaMotorChunk from './shaders/pgaMotor.glsl';
  *  - normal:   modelo → mundo → rotor PGA → cámara
  *
  * El motor se aplica en coordenadas de mundo, así la escala del modelo no altera
- * la distancia de traslación.
+ * la distancia de traslación. Las funciones del shader (chs_applyPoint, chs_applyDirection) son
+ * las de chasles/glsl. No se usa patchMaterialForMotors de chasles/three porque ese aplica un motor
+ * por instancia en coordenadas del objeto, y aquí hay un solo motor (uniform) en coordenadas de mundo.
  */
 export class PgaMotorEffect {
     #patched = new WeakSet();
@@ -20,15 +22,15 @@ export class PgaMotorEffect {
     constructor() {
         // Motor identidad: rotor = 1, sin parte ideal
         this.uniforms = {
-            uMotorRotor: { value: new Vector4(1, 0, 0, 0) },
-            uMotorIdeal: { value: new Vector4(0, 0, 0, 0) },
+            uMotorR: { value: new Vector4(1, 0, 0, 0) },
+            uMotorD: { value: new Vector4(0, 0, 0, 0) },
         };
     }
 
-    /** @param {{ rotor: number[], ideal: number[] }} motor Salida de motorToUniforms(). */
-    setMotor({ rotor, ideal }) {
-        this.uniforms.uMotorRotor.value.fromArray(rotor);
-        this.uniforms.uMotorIdeal.value.fromArray(ideal);
+    /** @param {ArrayLike<number>} M Motor de chasles: (s, e23, e31, e12 | e01, e02, e03, e0123). */
+    setMotor(M) {
+        this.uniforms.uMotorR.value.fromArray(M, 0);
+        this.uniforms.uMotorD.value.fromArray(M, 4);
     }
 
     /** Aplica el efecto a todas las mallas de un objeto (p. ej. el modelo cargado). */
@@ -50,7 +52,7 @@ export class PgaMotorEffect {
         material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, this.uniforms);
             shader.vertexShader = shader.vertexShader
-                .replace('#include <common>', `#include <common>\n${pgaMotorCore}\n${pgaMotorChunk}`)
+                .replace('#include <common>', `#include <common>\n${motorGLSL}\n${pgaMotorChunk}`)
                 .replace(
                     '#include <defaultnormal_vertex>',
                     `#include <defaultnormal_vertex>

@@ -69,7 +69,7 @@ const LIVE_LABELS = {
 };
 
 const MOTOR_BLADES = [
-    ['s', 'text-rotor'], ['e12', 'text-rotor'], ['e13', 'text-rotor'], ['e23', 'text-rotor'],
+    ['s', 'text-rotor'], ['e23', 'text-rotor'], ['e31', 'text-rotor'], ['e12', 'text-rotor'],
     ['e01', 'text-traslador'], ['e02', 'text-traslador'], ['e03', 'text-traslador'], ['e0123', 'text-traslador'],
 ];
 
@@ -157,8 +157,8 @@ const PIPELINE = [
         does: 'Las carga, ilumina y dibuja', tag: 'escena · cámara · luces', url: 'https://threejs.org',
     },
     {
-        name: 'Ganja.js', icon: motorIcon('h-10 w-10'), colors: ['var(--rotor)'],
-        does: 'Calcula el motor M = T·R', tag: 'CPU · 8 números', url: 'https://github.com/enkimute/ganja.js',
+        name: 'chasles', icon: motorIcon('h-10 w-10'), colors: ['var(--rotor)'],
+        does: 'Calcula el motor M = T·R', tag: 'CPU · 8 números', url: 'https://felipebeltraning.github.io/chasles/',
     },
     {
         name: 'WebGL · GLSL', icon: brandIcon('webgl', 'h-10 w-10'), colors: ['#990000', '#ff6b6b'],
@@ -223,8 +223,8 @@ const library = `
       <p class="text-xs font-semibold uppercase tracking-[0.25em] text-rotor">Proyecto hermano</p>
       <h2 class="text-3xl font-bold text-fg">Usa la PGA en tus proyectos: <span class="font-mono">chasles</span></h2>
       <p class="text-lg text-muted">
-        La librería que nació de este visualizador. Motores, puntos, rectas y planos en TypeScript,
-        shaders GLSL y WGSL y un adaptador para Three.js, sin dependencias.
+        La librería que nació de este visualizador, y que hoy lo mueve. Motores, puntos, rectas y planos
+        en TypeScript, shaders GLSL y WGSL y un adaptador para Three.js, sin dependencias.
       </p>
       <p class="font-mono text-sm text-subtle">npm install chasles</p>
       <div class="flex flex-wrap justify-center gap-3">
