@@ -6,19 +6,13 @@ import { createControls, wrapDegrees } from '../infrastructure/ui/controls.js';
 import { onThemeChange } from '../infrastructure/ui/theme.js';
 import { FIGURES, COLORS, modelUrl } from './catalog.js';
 import { computeMotorParts, AXIS_VECTORS } from '../core/MotionLogic.js';
-import {
-    applyMotor,
-    createPoint,
-    formatMultivector,
-    motorToUniforms,
-    pointCoords,
-} from '../core/PgaEngine.js';
+import { BLADES, applyMotorToPoint, createPoint, formatMultivector, pointCoords } from '../core/PgaEngine.js';
 
 const ANIMATION_SPEED_DEG = 45; // grados por segundo
 
 /**
  * Orquesta la aplicación:
- * controles (DOM) → MotionLogic (CPU, ganja.js calcula M) → PgaMotorEffect (GPU aplica M).
+ * controles (DOM) → MotionLogic (CPU, chasles calcula M) → PgaMotorEffect (GPU aplica M).
  * También cambia la figura y el color que eligió el usuario.
  */
 export class AppController {
@@ -90,7 +84,7 @@ export class AppController {
             distance,
             pivot,
         });
-        this.motorEffect.setMotor(motorToUniforms(M));
+        this.motorEffect.setMotor(M);
 
         const t = AXIS_VECTORS[translationAxis];
         this.guides.update({
@@ -98,14 +92,14 @@ export class AppController {
             axis: AXIS_VECTORS[axis],
             translation: { x: t.x * distance, y: t.y * distance, z: t.z * distance },
             // Centro del modelo tras rotar: R aplicado al origen con el producto sándwich
-            translationStart: pointCoords(applyMotor(R, createPoint(0, 0, 0))),
+            translationStart: pointCoords(applyMotorToPoint(R, createPoint(0, 0, 0))),
         });
 
         this.controls.showMotor({
-            L: formatMultivector(L),
-            R: formatMultivector(R),
-            T: formatMultivector(T),
-            M: formatMultivector(M),
+            L: formatMultivector(L, BLADES.line),
+            R: formatMultivector(R, BLADES.motor),
+            T: formatMultivector(T, BLADES.motor),
+            M: formatMultivector(M, BLADES.motor),
         });
     }
 

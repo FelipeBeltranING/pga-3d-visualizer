@@ -1,45 +1,45 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { rotor } from 'chasles';
 
-import { PGA, createPoint, pointCoords, applyMotor } from '../src/core/PgaEngine.js';
+import { createPoint, pointCoords, applyMotorToPoint } from '../src/core/PgaEngine.js';
 import {
-    createCylinder, upperBoneMotion, motorFromRotationTranslation, motorToRotationTranslation,
-    blendMotors, skinWithMatrices, skinWithMotors, meshVolume, middleRingRadius, volumeCurve,
+    createCylinder, upperBoneMotion, upperBoneMotor,
+    skinWithMatrices, skinWithMotors, meshVolume, middleRingRadius, volumeCurve,
 } from '../src/core/experiments/skinning.js';
 import {
-    createRounder, matrixDeformation, rotorDeformation, orthonormalize, normalizeRotor, simulateDrift,
+    createRounder, matrixDeformation, rotorDeformation, orthonormalize, normalizeRotor, simulateDrift, rotorMul,
 } from '../src/core/experiments/drift.js';
 
 const close = (a, b, eps, label) => assert.ok(Math.abs(a - b) < eps, `${label}: esperado ${b}, obtenido ${a}`);
-const toGanja = (m) => PGA.Coeff(0, m[0], 8, m[1], 9, m[2], 10, m[3], 5, m[4], 6, m[5], 7, m[6], 15, m[7]);
+
+
+/** Compara listas de números con tolerancia relativa a su magnitud. */
+const closeAll = (actual, expected, label, eps = 2e-5) => {
+    assert.equal(actual.length, expected.length, `${label}: longitud`);
+    const scale = Math.max(1, ...expected.map(Math.abs));
+    expected.forEach((e, i) => assert.ok(Math.abs(actual[i] - e) <= eps * scale, `${label}[${i}]: esperado ${e}, obtenido ${actual[i]}`));
+};
 
 // ---------- Experimento 1: torsión ----------
 
-test('motorFromRotationTranslation mueve los puntos igual que la rotación + traslación', () => {
+test('el motor del hueso de arriba mueve los puntos igual que la rotación + traslación', () => {
     const motion = upperBoneMotion(70, 35, 3);
-    const M = toGanja(motorFromRotationTranslation(motion.q, motion.t));
+    const M = upperBoneMotor(motion);
     const out = new Float32Array(3);
     skinWithMatrices(out, { positions: new Float32Array([0.3, 2.5, -0.2]), weights: new Float32Array([1]) }, motion);
-    const p = pointCoords(applyMotor(M, createPoint(0.3, 2.5, -0.2)));
+    const p = pointCoords(applyMotorToPoint(M, createPoint(0.3, 2.5, -0.2)));
     close(p.x, out[0], 1e-5, 'x');
     close(p.y, out[1], 1e-5, 'y');
     close(p.z, out[2], 1e-5, 'z');
 });
 
-test('motorToRotationTranslation deshace motorFromRotationTranslation (aunque el motor esté escalado)', () => {
-    const motion = upperBoneMotion(120, -40, 3);
-    const m = motorFromRotationTranslation(motion.q, motion.t).map((v) => v * 3.7);
-    const { q, t } = motorToRotationTranslation(m);
-    motion.q.forEach((v, i) => close(q[i], v, 1e-12, `q[${i}]`));
-    motion.t.forEach((v, i) => close(t[i], v, 1e-12, `t[${i}]`));
-});
-
-test('blendMotors toma el camino corto (M y −M son el mismo movimiento)', () => {
-    const m = motorFromRotationTranslation([0.6, 0, 0.8, 0], [1, 0, 0]);
-    const neg = m.map((v) => -v);
-    const a = blendMotors([1, 0, 0, 0, 0, 0, 0, 0], m, 0.5);
-    const b = blendMotors([1, 0, 0, 0, 0, 0, 0, 0], neg, 0.5);
-    a.forEach((v, i) => close(b[i], v, 1e-12, `componente ${i}`));
+test('el motor del hueso deja fija la articulación (0, h/2, 0)', () => {
+    const M = upperBoneMotor(upperBoneMotion(120, -40, 3));
+    const p = pointCoords(applyMotorToPoint(M, createPoint(0, 1.5, 0)));
+    close(p.x, 0, 1e-5, 'x');
+    close(p.y, 1.5, 1e-5, 'y');
+    close(p.z, 0, 1e-5, 'z');
 });
 
 test('con peso 0 o 1 ambas técnicas coinciden con el movimiento de cada hueso', () => {
@@ -81,7 +81,38 @@ test('volumen: sin deformar es π r² h; la torsión hace perder volumen solo a 
     close(at180.motors, 1, 0.01, 'motores');
 });
 
+test('skinning: la curva de volumen y el grosor son los mismos que con la versión anterior', () => {
+    // Valores calculados con skinning.js antes de migrar a chasles (fórmulas a mano, float64)
+    const before = {
+        0: [[0, 1, 1], [15, 0.996398, 0.999902], [30, 0.986016, 0.999788], [45, 0.96956, 0.999656], [60, 0.948152, 0.999508], [75, 0.92325, 0.999341], [90, 0.896553, 0.999156], [105, 0.869879, 0.998951], [120, 0.845046, 0.998726], [135, 0.823746, 0.998477], [150, 0.807432, 0.998204], [165, 0.797214, 0.997902], [180, 0.793789, 0.997567]],
+        35: [[0, 0.990633, 0.999932], [15, 0.987357, 0.999837], [30, 0.977913, 0.999725], [45, 0.962945, 0.999597], [60, 0.943473, 0.999452], [75, 0.920823, 0.999289], [90, 0.89654, 0.999108], [105, 0.872278, 0.998907], [120, 0.84969, 0.998687], [135, 0.830317, 0.998444], [150, 0.815477, 0.998177], [165, 0.806183, 0.997882], [180, 0.803068, 0.997555]],
+        80: [[0, 0.957198, 0.999636], [15, 0.955084, 0.999554], [30, 0.948992, 0.999456], [45, 0.939335, 0.999343], [60, 0.926772, 0.999213], [75, 0.912159, 0.999068], [90, 0.896493, 0.998906], [105, 0.88084, 0.998727], [120, 0.866267, 0.99853], [135, 0.853768, 0.998314], [150, 0.844194, 0.998077], [165, 0.838198, 0.997818], [180, 0.836188, 0.997535]],
+    };
+    const cyl = createCylinder();
+    for (const bend of [0, 35, 80]) {
+        const now = volumeCurve(cyl, { bendDeg: bend, step: 15 }).map((c) => [c.twist, c.matrices, c.motors]);
+        now.forEach((row, i) => closeAll(row, before[bend][i], `flexión ${bend}°, torsión ${row[0]}°`, 2e-6));
+    }
+    const tmp = new Float32Array(cyl.positions.length);
+    for (const [twist, bend, lbs, pga] of [[0, 0, 0.45, 0.45], [90, 0, 0.318198, 0.45], [180, 0, 0, 0.45], [120, 45, 0.239914, 0.45]]) {
+        const m = upperBoneMotion(twist, bend, cyl.height);
+        closeAll([middleRingRadius(skinWithMatrices(tmp, cyl, m), cyl)], [lbs], 'radio con matrices', 2e-6);
+        closeAll([middleRingRadius(skinWithMotors(tmp, cyl, m), cyl)], [pga], 'radio con motores', 2e-6);
+    }
+});
+
 // ---------- Experimento 2: error acumulado ----------
+
+test('drift.js: el producto de rotores es rotor.mul de chasles con q = (s, −e23, −e31, −e12)', () => {
+    const toRotor = ([w, x, y, z]) => rotor.fromValues(w, -x, -y, -z);
+    for (let k = 0; k < 50; k++) {
+        const a = [Math.sin(k), Math.cos(3 * k), Math.sin(5 * k + 1), Math.cos(7 * k + 2)];
+        const b = [Math.cos(2 * k + 3), Math.sin(4 * k), Math.cos(6 * k + 1), Math.sin(9 * k + 4)];
+        const expected = rotor.mul(rotor.create(), toRotor(a), toRotor(b));
+        closeAll([...toRotor(rotorMul(a, b))], [...expected], 'rotor');
+    }
+});
+
 
 test('createRounder respeta la precisión pedida', () => {
     assert.equal(createRounder(52)(0.1), 0.1);

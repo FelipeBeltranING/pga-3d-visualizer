@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import pgaMotorCore from './shaders/pgaMotorCore.glsl';
+import { motorGLSL } from 'chasles/glsl';
 import benchmarkMotion from './shaders/benchmarkMotion.glsl';
 import { writeMatrix, writeMatrix3x4, writeMotor, FLOATS_PER_INSTANCE } from '../../core/RigidMotionMath.js';
 
@@ -30,7 +30,7 @@ const CPU_FLOATS = {
 /** Atributos por instancia de cada método de CPU con búfer propio: [nombre, tamaño, desplazamiento]. */
 const CPU_ATTRIBUTES = {
     [METHODS.matrix3x4]: [['aRow0', 4, 0], ['aRow1', 4, 4], ['aRow2', 4, 8]],
-    [METHODS.cpuMotor]: [['aMotorRotor', 4, 0], ['aMotorIdeal', 4, 4]],
+    [METHODS.cpuMotor]: [['aMotorR', 4, 0], ['aMotorD', 4, 4]],
 };
 
 /** Código que reemplaza la normal y la posición de cada vértice (todos menos A). */
@@ -42,13 +42,13 @@ const VERTEX_CODE = {
     },
     [METHODS.cpuMotor]: {
         define: 'PGA_CPU_MOTORS',
-        normal: 'vec3 objectNormal = pgaApplyDirectionM(aMotorRotor, normal);',
-        position: 'vec3 transformed = pgaApplyPointM(aMotorRotor, aMotorIdeal, position);',
+        normal: 'vec3 objectNormal = chs_applyDirection(aMotorR, normal);',
+        position: 'vec3 transformed = chs_applyPoint(aMotorR, aMotorD, position);',
     },
     [METHODS.gpuMotor]: {
         define: 'PGA_GPU_MOTORS',
-        normal: 'vec4 pgaR; vec4 pgaD; pgaSpinMotor(pgaR, pgaD);\nvec3 objectNormal = pgaApplyDirectionM(pgaR, normal);',
-        position: 'vec3 transformed = pgaApplyPointM(pgaR, pgaD, position);',
+        normal: 'vec4 pgaR; vec4 pgaD; pgaSpinMotor(pgaR, pgaD);\nvec3 objectNormal = chs_applyDirection(pgaR, normal);',
+        position: 'vec3 transformed = chs_applyPoint(pgaR, pgaD, position);',
     },
     [METHODS.gpuMatrix]: {
         define: 'MATRIX_GPU',
@@ -118,7 +118,7 @@ const createMaterial = (method, timeUniform) => {
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = timeUniform;
         shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', `#include <common>\n${pgaMotorCore}\n${benchmarkMotion}`)
+            .replace('#include <common>', `#include <common>\n${motorGLSL}\n${benchmarkMotion}`)
             .replace('#include <beginnormal_vertex>', code.normal)
             .replace('#include <begin_vertex>', code.position);
     };

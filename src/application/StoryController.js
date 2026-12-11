@@ -6,7 +6,7 @@ import { MotionGuides } from '../infrastructure/render/MotionGuides.js';
 import { trackScrollSteps } from '../infrastructure/ui/scrollSteps.js';
 import { onThemeChange } from '../infrastructure/ui/theme.js';
 import { computeMotorParts, AXIS_VECTORS } from '../core/MotionLogic.js';
-import { applyMotor, createPoint, formatMultivector, motorToUniforms, pointCoords } from '../core/PgaEngine.js';
+import { BLADES, applyMotorToPoint, createPoint, formatMultivector, pointCoords } from '../core/PgaEngine.js';
 import { STORY_STEPS, STORY_POINT } from './story/steps.js';
 import { FIGURES, COLORS, modelUrl } from './catalog.js';
 
@@ -92,11 +92,11 @@ export class StoryController {
         });
 
         // GPU: el modelo
-        this.motorEffect.setMotor(motorToUniforms(M));
+        this.motorEffect.setMotor(M);
         if (this.model) this.model.visible = s.showModel;
 
-        // CPU: el punto P, movido con el mismo motor (producto sándwich de ganja.js)
-        const P = applyMotor(M, createPoint(STORY_POINT.x, STORY_POINT.y, STORY_POINT.z));
+        // CPU: el punto P, movido con el mismo motor (producto sándwich de chasles)
+        const P = applyMotorToPoint(M, createPoint(STORY_POINT.x, STORY_POINT.y, STORY_POINT.z));
         const p = pointCoords(P);
         this.point.position.set(p.x, p.y, p.z);
         this.point.scale.setScalar(Math.max(s.pointScale, 0.001));
@@ -108,7 +108,7 @@ export class StoryController {
             pivot: s.pivot,
             axis: AXIS_VECTORS.Y,
             translation: { x: axis.x * s.distance, y: axis.y * s.distance, z: axis.z * s.distance },
-            translationStart: pointCoords(applyMotor(R, createPoint(0, 0, 0))),
+            translationStart: pointCoords(applyMotorToPoint(R, createPoint(0, 0, 0))),
         });
         this.guides.setLineVisible(s.showLine);
         if (!s.showArrow) this.guides.translationArrow.visible = false;
@@ -118,11 +118,11 @@ export class StoryController {
 
     #updateReadouts(stepElement, { P, L, R, T, M, s }) {
         const values = {
-            P: () => formatMultivector(P),
-            L: () => formatMultivector(L),
-            R: () => formatMultivector(R),
-            T: () => formatMultivector(T),
-            M: () => formatMultivector(M),
+            P: () => formatMultivector(P, BLADES.point),
+            L: () => formatMultivector(L, BLADES.line),
+            R: () => formatMultivector(R, BLADES.motor),
+            T: () => formatMultivector(T, BLADES.motor),
+            M: () => formatMultivector(M, BLADES.motor),
             angle: () => `${Math.round(s.angleDeg)}°`,
             distance: () => s.distance.toFixed(2),
         };
@@ -130,9 +130,8 @@ export class StoryController {
             el.textContent = values[el.dataset.live]?.() ?? '';
         });
 
-        const { rotor, ideal } = motorToUniforms(M);
         stepElement.querySelectorAll('[data-motor-index]').forEach((el) => {
-            el.textContent = [...rotor, ...ideal][Number(el.dataset.motorIndex)].toFixed(3);
+            el.textContent = M[Number(el.dataset.motorIndex)].toFixed(3);
         });
     }
 }

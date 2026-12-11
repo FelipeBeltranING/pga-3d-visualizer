@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PGA, createPoint, pointCoords, applyMotor, createRotor, composeMotors, motorToRigid, rotateByQuaternion } from '../src/core/PgaEngine.js';
-import { createLine, createTranslatorFromVector } from '../src/core/MotionLogic.js';
+import { motor, createPoint, pointCoords, applyMotorToPoint, createRotor, createTranslator, composeMotors } from '../src/core/PgaEngine.js';
+import { createLine } from '../src/core/MotionLogic.js';
 import { writeMatrix, writeMatrix3x4, writeMotor } from '../src/core/RigidMotionMath.js';
 
 const EPS = 1e-5;
@@ -16,33 +16,32 @@ const CASES = [
 ];
 const POINTS = [[0.3, -1.7, 2.2], [1, 0, 0], [-4, 5, 0.5]];
 
-/** El mismo movimiento hecho con ganja.js: M = T·R con R alrededor de la recta por el origen. */
-const ganjaMotor = ({ axis: [x, y, z], angle, t: [tx, ty, tz] }) => {
+/** El mismo movimiento construido con la geometría: M = T·R con R = exp(−θ/2·L), L la recta del eje. */
+const pgaMotor = ({ axis: [x, y, z], angle, t: [tx, ty, tz] }) => {
     const R = createRotor(angle, createLine({ x: 0, y: 0, z: 0 }, { x, y, z }));
-    const T = createTranslatorFromVector({ x: tx, y: ty, z: tz });
+    const T = createTranslator({ x: tx, y: ty, z: tz });
     return composeMotors(T, R);
 };
+const movePoint = (M, x, y, z) => pointCoords(applyMotorToPoint(M, createPoint(x, y, z)));
 
 const close = (a, b, label) => assert.ok(Math.abs(a - b) < EPS, `${label}: esperado ${b}, obtenido ${a}`);
 
-test('writeMotor produce el mismo motor que ganja.js', () => {
+test('writeMotor produce el mismo motor que T·R construido con la recta del eje', () => {
     const out = new Float32Array(8);
     for (const c of CASES) {
         writeMotor(out, 0, ...c.axis, c.angle, ...c.t);
-        const M = ganjaMotor(c);
-        const expected = [M[0], M[8], M[9], M[10], M[5], M[6], M[7], M[15]];
-        expected.forEach((v, i) => close(out[i], v, `componente ${i}`));
+        const M = pgaMotor(c);
+        M.forEach((v, i) => close(out[i], v, `componente ${i}`));
     }
 });
 
-test('writeMotor mueve los puntos igual que el sándwich de ganja.js', () => {
+test('writeMotor mueve los puntos igual que el producto sándwich', () => {
     const out = new Float32Array(8);
     for (const c of CASES) {
         writeMotor(out, 0, ...c.axis, c.angle, ...c.t);
-        const M = PGA.Coeff(0, out[0], 8, out[1], 9, out[2], 10, out[3], 5, out[4], 6, out[5], 7, out[6], 15, out[7]);
         for (const [x, y, z] of POINTS) {
-            const expected = pointCoords(applyMotor(ganjaMotor(c), createPoint(x, y, z)));
-            const actual = pointCoords(applyMotor(M, createPoint(x, y, z)));
+            const expected = movePoint(pgaMotor(c), x, y, z);
+            const actual = movePoint(out, x, y, z);
             for (const k of ['x', 'y', 'z']) close(actual[k], expected[k], k);
         }
     }
@@ -57,7 +56,7 @@ test('writeMatrix hace el mismo movimiento que el motor PGA', () => {
             const px = m[0] * x + m[4] * y + m[8] * z + m[12];
             const py = m[1] * x + m[5] * y + m[9] * z + m[13];
             const pz = m[2] * x + m[6] * y + m[10] * z + m[14];
-            const expected = pointCoords(applyMotor(ganjaMotor(c), createPoint(x, y, z)));
+            const expected = movePoint(pgaMotor(c), x, y, z);
             close(px, expected.x, 'x');
             close(py, expected.y, 'y');
             close(pz, expected.z, 'z');
@@ -79,17 +78,15 @@ test('writeMatrix3x4 son las tres primeras filas de writeMatrix', () => {
     }
 });
 
-test('el motor de writeMotor sirve tal cual para la fórmula del shader', () => {
+test('el motor de writeMotor sirve tal cual para la fórmula del shader (chs_applyPoint)', () => {
     const out = new Float32Array(8);
     const c = CASES[2];
     writeMotor(out, 0, ...c.axis, c.angle, ...c.t);
-    const M = PGA.Coeff(0, out[0], 8, out[1], 9, out[2], 10, out[3], 5, out[4], 6, out[5], 7, out[6], 15, out[7]);
-    const { rotation, translation } = motorToRigid(M);
-    const r = rotateByQuaternion(rotation, { x: 1, y: 2, z: 3 });
-    const expected = pointCoords(applyMotor(M, createPoint(1, 2, 3)));
-    close(r.x + translation.x, expected.x, 'x');
-    close(r.y + translation.y, expected.y, 'y');
-    close(r.z + translation.z, expected.z, 'z');
+    const [x, y, z] = motor.sandwichVec3([0, 0, 0], out, [1, 2, 3]);
+    const expected = movePoint(out, 1, 2, 3);
+    close(x, expected.x, 'x');
+    close(y, expected.y, 'y');
+    close(z, expected.z, 'z');
 });
 
 test('writeMatrix y writeMotor escriben en la posición indicada del arreglo', () => {
@@ -98,4 +95,19 @@ test('writeMatrix y writeMotor escriben en la posición indicada del arreglo', (
     assert.equal(big[15], 7);
     assert.equal(big[16], 1); // motor identidad: s = 1
     assert.equal(big[24], 7);
+});
+
+test('la fórmula del shader del método C (pgaSpinMotor, en vectores) es la de writeMotor', () => {
+    // Copia en JS de benchmarkMotion.glsl: R = (w, −q), D = (w·t' + t' × q, −t'·q), t' = −t/2
+    const out = new Float32Array(8);
+    for (const c of CASES) {
+        const h = 0.5 * c.angle;
+        const q = c.axis.map((v) => v * Math.sin(h));
+        const w = Math.cos(h);
+        const t = c.t.map((v) => -0.5 * v);
+        const cross = [t[1] * q[2] - t[2] * q[1], t[2] * q[0] - t[0] * q[2], t[0] * q[1] - t[1] * q[0]];
+        const gpu = [w, -q[0], -q[1], -q[2], ...t.map((v, i) => w * v + cross[i]), -(t[0] * q[0] + t[1] * q[1] + t[2] * q[2])];
+        writeMotor(out, 0, ...c.axis, c.angle, ...c.t);
+        gpu.forEach((v, i) => close(out[i], v, `componente ${i}`));
+    }
 });

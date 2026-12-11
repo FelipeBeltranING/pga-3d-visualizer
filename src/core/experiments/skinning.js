@@ -10,12 +10,14 @@
 //    torsión de 180°, a media altura el promedio es la matriz nula y el cilindro colapsa a una línea.
 //
 //  - Motores PGA (mezcla de motores, equivalente a "dual quaternion skinning"):
-//      M_w = normalizar((1 − w)·1 + w·M),   v' = M_w v M̃_w
+//      M_w = normalizar((1 − w)·1 + w·M),   v' = M_w v M̃_w   (motor.nlerp y motor.sandwichVec3 de chasles)
 //    Mezclar motores y normalizar siempre da un motor, o sea un movimiento rígido: la malla gira
 //    sin perder grosor.
 //
-// Todo está escrito sin ganja.js (fórmulas cerradas) para poder recalcularlo en cada cambio;
-// las pruebas lo comparan con ganja.js.
+// Los motores son los de chasles (fórmulas cerradas, sin crear objetos por vértice), así que se
+// puede recalcular en cada cambio. Las matrices son la mezcla lineal de siempre.
+
+import { motor } from 'chasles';
 
 const smoothstep = (e0, e1, x) => {
     const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
@@ -108,51 +110,10 @@ export const upperBoneMotion = (twistDeg, bendDeg, height) => {
     return { q, t: [p[0] - qp[0], p[1] - qp[1], p[2] - qp[2]] };
 };
 
-// ---------- Motores en el orden del shader: (s, e12, e13, e23, e01, e02, e03, e0123) ----------
+// ---------- Motores con chasles: (s, e23, e31, e12 | e01, e02, e03, e0123) ----------
 
-/**
- * Motor PGA M = T·R a partir de una rotación (cuaternión unitario) y una traslación.
- * Rotor: q = (w, x, y, z) ↔ R = w − z·e12 + y·e13 − x·e23 (misma convención que motorToRigid).
- */
-export const motorFromRotationTranslation = ([w, x, y, z], [tx, ty, tz]) => {
-    const s = w, r12 = -z, r13 = y, r23 = -x;
-    const d1 = -0.5 * tx, d2 = -0.5 * ty, d3 = -0.5 * tz;
-    return [
-        s, r12, r13, r23,
-        s * d1 - d2 * r12 - d3 * r13,
-        s * d2 + d1 * r12 - d3 * r23,
-        s * d3 + d1 * r13 + d2 * r23,
-        d1 * r23 - d2 * r13 + d3 * r12,
-    ];
-};
-
-/**
- * Convierte un motor (no necesariamente normalizado) en una rotación unitaria y una traslación.
- * Normalizar un motor = dividir por la norma de su parte rotacional y leer la traslación
- * t = −2·ideal(D·R̃)/|R|²: siempre resulta un movimiento rígido, sin escala ni cizalla.
- */
-export const motorToRotationTranslation = (m) => {
-    const [s, a12, a13, a23, d1, d2, d3, d0] = m;
-    const n2 = s * s + a12 * a12 + a13 * a13 + a23 * a23;
-    const n = Math.sqrt(n2);
-    return {
-        q: [s / n, -a23 / n, a13 / n, -a12 / n],
-        t: [
-            (-2 * (d1 * s + d2 * a12 + d3 * a13 + d0 * a23)) / n2,
-            (-2 * (-d1 * a12 + d2 * s + d3 * a23 - d0 * a13)) / n2,
-            (-2 * (-d1 * a13 - d2 * a23 + d3 * s + d0 * a12)) / n2,
-        ],
-    };
-};
-
-const IDENTITY_MOTOR = [1, 0, 0, 0, 0, 0, 0, 0];
-
-/** (1 − w)·A + w·B, con B cambiado de signo si hace falta para tomar el camino corto. */
-export const blendMotors = (a, b, w) => {
-    const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-    const sign = dot < 0 ? -1 : 1; // M y −M son el mismo movimiento
-    return a.map((v, i) => (1 - w) * v + w * sign * b[i]);
-};
+/** Motor PGA M = T·R del hueso de arriba (chasles pide el cuaternión como [x, y, z, w]). */
+export const upperBoneMotor = ({ q: [w, x, y, z], t }) => motor.fromRotationTranslation(motor.create(), [x, y, z, w], t);
 
 // ---------- Las dos formas de deformar la malla ----------
 
@@ -178,15 +139,21 @@ export const skinWithMatrices = (out, { positions, weights }, motion) => {
     return out;
 };
 
-/** Mezcla de motores PGA (equivalente a dual quaternion skinning). Escribe en out las posiciones. */
+/**
+ * Mezcla de motores PGA (equivalente a dual quaternion skinning). Escribe en out las posiciones.
+ * Para cada vértice: M_w = nlerp(1, M, w) (mezcla lineal + normalizar, por el camino corto)
+ * y v' = M_w v M̃_w.
+ */
 export const skinWithMotors = (out, { positions, weights }, motion) => {
-    const upper = motorFromRotationTranslation(motion.q, motion.t);
+    const upper = upperBoneMotor(motion);
+    const identity = motor.create();
+    const blended = motor.create();
+    const v = [0, 0, 0];
     for (let i = 0, o = 0; i < weights.length; i++, o += 3) {
-        const { q, t } = motorToRotationTranslation(blendMotors(IDENTITY_MOTOR, upper, weights[i]));
-        quatRotateInto(out, o, q, positions[o], positions[o + 1], positions[o + 2]);
-        out[o] += t[0];
-        out[o + 1] += t[1];
-        out[o + 2] += t[2];
+        motor.nlerp(blended, identity, upper, weights[i]);
+        v[0] = positions[o]; v[1] = positions[o + 1]; v[2] = positions[o + 2];
+        motor.sandwichVec3(v, blended, v);
+        out[o] = v[0]; out[o + 1] = v[1]; out[o + 2] = v[2];
     }
     return out;
 };

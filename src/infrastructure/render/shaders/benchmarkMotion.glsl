@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // Laboratorio de rendimiento: código de vértices de los métodos B, C, D y E.
 // (El método A usa el camino normal de Three.js: instanceMatrix.)
-// Requiere pgaMotorCore.glsl antes de este código.
+// Requiere motorGLSL de chasles/glsl antes de este código (chs_applyPoint, chs_applyDirection).
 //
-// B (PGA_CPU_MOTORS): la CPU calcula un motor por figura en cada frame y lo envía
-//   como atributo por instancia (8 números).
+// B (PGA_CPU_MOTORS): la CPU calcula un motor por figura en cada frame (chasles) y lo envía
+//   como atributo por instancia (8 números, dos vec4).
 //
 // C (PGA_GPU_MOTORS) y D (MATRIX_GPU): la CPU envía una sola vez los datos fijos de cada
 //   figura (centro, eje, velocidad, fase) y en cada frame solo el tiempo. La GPU construye
@@ -21,8 +21,8 @@ attribute vec4 aRow2;
 #endif
 
 #ifdef PGA_CPU_MOTORS
-attribute vec4 aMotorRotor; // (s, e12, e13, e23)
-attribute vec4 aMotorIdeal; // (e01, e02, e03, e0123)
+attribute vec4 aMotorR; // (s, e23, e31, e12)
+attribute vec4 aMotorD; // (e01, e02, e03, e0123)
 #endif
 
 #if defined(PGA_GPU_MOTORS) || defined(MATRIX_GPU)
@@ -43,25 +43,18 @@ vec3 spinTranslation() {
 #endif
 
 #ifdef PGA_GPU_MOTORS
-// Motor M = T·R en (R, D), igual que writeMotor
+// Motor M = T·R en (R, D), igual que writeMotor (motor.fromRotationTranslation de chasles).
+// chasles/glsl todavía no trae constructores, así que se escribe aquí:
+//   q = (eje·sin(θ/2), cos(θ/2)),  R = (cos(θ/2), −eje·sin(θ/2)),
+//   D = t'·q con t' = −t/2  →  D = (w·t' + t' × q, −t'·q)
 void pgaSpinMotor(out vec4 R, out vec4 D) {
     float h = 0.5 * spinAngle();
-    vec3 t = spinTranslation();
+    vec3 q = aAxis * sin(h);
+    float w = cos(h);
+    vec3 t = -0.5 * spinTranslation();
 
-    float sn = sin(h);
-    float s = cos(h);
-    float r12 = -sn * aAxis.z;
-    float r13 = sn * aAxis.y;
-    float r23 = -sn * aAxis.x;
-    vec3 d = -0.5 * t;
-
-    R = vec4(s, r12, r13, r23);
-    D = vec4(
-        s * d.x - d.y * r12 - d.z * r13,
-        s * d.y + d.x * r12 - d.z * r23,
-        s * d.z + d.x * r13 + d.y * r23,
-        d.x * r23 - d.y * r13 + d.z * r12
-    );
+    R = vec4(w, -q);
+    D = vec4(w * t + cross(t, q), -dot(t, q));
 }
 #endif
 

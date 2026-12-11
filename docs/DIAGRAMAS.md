@@ -55,7 +55,7 @@ flowchart LR
 
     subgraph nucleo["Núcleo matemático · src/core"]
         direction TB
-        engine["PgaEngine.js · ganja.js"]
+        engine["PgaEngine.js · chasles"]
         motion["MotionLogic.js"]
         rigid["RigidMotionMath.js"]
         skinning["experiments/skinning.js"]
@@ -152,9 +152,10 @@ classDiagram
         <<module>>
         +createPoint(x, y, z)
         +createRotor(angle, line)
-        +createTranslator(distance, direction)
-        +applyMotor(motor, element)
-        +motorToUniforms(motor)
+        +createTranslator(vector)
+        +applyMotorToPoint(motor, point)
+        +applyMotorToLine(motor, line)
+        +formatMultivector(element, blades)
     }
     class RigidMotionMath {
         <<module>>
@@ -192,14 +193,14 @@ calcula el motor una sola vez por cambio; la GPU lo aplica a cada vértice en ca
 
 ```mermaid
 flowchart TD
-    subgraph cpu["CPU · una vez por cambio (ganja.js)"]
+    subgraph cpu["CPU · una vez por cambio (chasles)"]
         start(["El usuario cambia un control"]) --> params[/"Parámetros: eje d, ángulo θ,<br/>punto p, eje y distancia"/]
-        params --> line0["Recta por el origen<br/>L₀ = dₓ·e23 − d_y·e13 + d_z·e12"]
+        params --> line0["Recta por el origen<br/>L₀ = dₓ·e23 + d_y·e31 + d_z·e12"]
         line0 --> line["Llevar la recta al punto p<br/>L = Tₚ L₀ T̃ₚ"]
         line --> rotor["Rotor<br/>R = exp(−θ/2 · L)"]
         rotor --> translator["Traslador<br/>T = 1 − d/2 · (eje · e0i)"]
         translator --> motor["Motor<br/>M = T · R, normalizado"]
-        motor --> pack["Empaquetar 8 números<br/>(s, e12, e13, e23) y (e01, e02, e03, e0123)"]
+        motor --> pack["8 números, tal como los guarda chasles<br/>(s, e23, e31, e12) y (e01, e02, e03, e0123)"]
     end
     subgraph gpuStage["GPU · en cada frame (vertex shader)"]
         gpu[["Para cada vértice"]] --> decompose["q ← parte rotacional de M<br/>t ← −2 · ideal(D · R̃)"]
