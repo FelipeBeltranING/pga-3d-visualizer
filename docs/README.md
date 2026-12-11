@@ -157,7 +157,8 @@ Para que el despliegue funcione, el repositorio debe tener GitHub Pages configur
 └── tests/
     ├── pga.test.js                # Pruebas: rotación, traslación y fórmula del shader
     ├── rigid-motion.test.js       # Pruebas: matriz y motor del laboratorio hacen el mismo movimiento
-    └── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
+    ├── experiments.test.js        # Pruebas: torsión (volumen, rigidez) y deriva
+    └── story.test.js              # Pruebas: la historia no retrocede y sus valores coinciden con el cálculo a mano
 ```
 
 ## Páginas
@@ -175,13 +176,17 @@ Para agregar una página: crear su `.html` en la raíz, su entrada en `src/entri
 
 ## Historia con scroll (inicio)
 
-La escena 3D queda fija mientras se recorren 6 pasos: punto, recta, rotor, motor, rotación
-alrededor de cualquier recta y movimiento helicoidal (tornillo). El avance del scroll dentro de
-cada paso es la "barra de reproducción" de su animación, y la tarjeta muestra los valores en vivo.
+La escena 3D queda fija mientras se recorren 8 pasos, con una idea cada uno: punto, recta, rotor,
+traslador, motor, mover una recta, girar alrededor de cualquier recta y tornillo (teorema de Chasles).
+El avance del scroll dentro de cada paso es la "barra de reproducción" de su animación; una barra
+sobre la escena muestra el avance de toda la historia y la tarjeta muestra los valores en vivo.
 
 - Para cambiar textos o animaciones: `src/application/story/steps.js`. Cada paso define
-  `scene(t)` con t entre 0 y 1; el final de un paso debe coincidir con el inicio del siguiente.
+  `scene(t)` con t entre 0 y 1. La escena nunca retrocede: lo que se ve al final de un paso debe
+  coincidir con el inicio del siguiente (lo comprueba `tests/story.test.js`); lo demás solo aparece
+  o desaparece.
 - El cubo lo mueve la GPU (shader) y el punto P lo mueve la CPU (chasles), con el mismo motor.
+- En celular y tablet la tarjeta va debajo de la escena y solo se ve la del paso activo.
 - Con "reducir movimiento" activado en el sistema, cada paso muestra directamente su resultado.
 
 ## Laboratorio de rendimiento

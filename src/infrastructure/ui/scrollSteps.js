@@ -1,11 +1,16 @@
 // Seguimiento del scroll por pasos, para la historia contada con scroll ("scrollytelling").
 //
 // Cada paso es un elemento alto de la página. Hay una línea imaginaria a cierta altura de la
-// ventana (ANCHOR, 60 % desde arriba): el paso activo es el último cuyo borde superior ya la
-// cruzó, y su avance va de 0 (su borde superior toca la línea) a 1 (su borde inferior la toca).
-// Así, el scroll funciona como la barra de reproducción de cada animación.
-
+// ventana: el paso activo es el último cuyo borde superior ya la cruzó, y su avance va de 0 (su
+// borde superior toca la línea) a 1 (su borde inferior la toca). Así, el scroll funciona como la
+// barra de reproducción de cada animación.
+//
+// En escritorio la línea está al 60 % de la ventana. En celular y tablet la tarjeta vive debajo
+// de la escena, así que la línea baja casi al borde inferior: el paso termina antes de que su
+// tarjeta tenga que subir, y nunca tapa la escena.
 const ANCHOR = 0.6;
+const ANCHOR_NARROW = 0.95;
+const narrow = window.matchMedia('(width < 64rem)');
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
@@ -24,7 +29,7 @@ export const trackScrollSteps = (steps, { activeClass = 'is-active' } = {}) => {
     window.addEventListener('resize', markDirty, { passive: true });
 
     const compute = () => {
-        const line = window.innerHeight * ANCHOR;
+        const line = window.innerHeight * (narrow.matches ? ANCHOR_NARROW : ANCHOR);
         let index = 0;
         steps.forEach((el, i) => {
             if (el.getBoundingClientRect().top <= line) index = i;
