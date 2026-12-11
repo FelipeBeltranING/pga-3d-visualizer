@@ -1,4 +1,5 @@
 // Página del laboratorio de rendimiento: matrices vs motores PGA.
+import { t, fill, formatNumber } from '../../../i18n/index.js';
 
 const VIEWER_HEIGHT = 'lg:h-[calc(100vh-9.5rem)] lg:min-h-[560px]';
 
@@ -6,28 +7,13 @@ export const COUNTS = [1_000, 10_000, 50_000, 100_000, 250_000, 500_000, 1_000_0
 export const ROUNDS = [1, 3, 5];
 
 /** Descripción de cada método para el panel y la tabla (en el orden en que se muestran). */
-export const METHOD_INFO = {
-    matrix: {
-        letter: 'A', name: 'Matriz 4×4 (CPU)', group: 'CPU',
-        detail: 'La CPU calcula una matriz 4×4 por figura: 16 números (64 B) por figura.',
-    },
-    'matrix-3x4': {
-        letter: 'E', name: 'Matriz 3×4 (CPU)', group: 'CPU',
-        detail: 'La misma matriz sin la fila (0, 0, 0, 1), que nunca cambia: 12 números (48 B). La versión compacta habitual.',
-    },
-    'cpu-motor': {
-        letter: 'B', name: 'Motor PGA (CPU)', group: 'CPU',
-        detail: 'La CPU calcula un motor por figura: 8 números (32 B) por figura.',
-    },
-    'gpu-matrix': {
-        letter: 'D', name: 'Matriz (GPU)', group: 'GPU',
-        detail: 'La GPU construye la matriz de cada figura a partir del tiempo; la CPU solo envía 1 número.',
-    },
-    'gpu-motor': {
-        letter: 'C', name: 'Motor PGA (GPU)', group: 'GPU',
-        detail: 'La GPU construye el motor de cada figura a partir del tiempo; la CPU solo envía 1 número.',
-    },
-};
+export const METHOD_INFO = Object.fromEntries(Object.entries({
+    matrix: { letter: 'A', group: 'CPU' },
+    'matrix-3x4': { letter: 'E', group: 'CPU' },
+    'cpu-motor': { letter: 'B', group: 'CPU' },
+    'gpu-matrix': { letter: 'D', group: 'GPU' },
+    'gpu-motor': { letter: 'C', group: 'GPU' },
+}).map(([id, info]) => [id, { ...info, ...t.lab.methods[id] }]));
 
 const fieldTitle = (text) => `<legend class="mb-2 text-sm font-medium text-rotor">${text}</legend>`;
 
@@ -60,93 +46,89 @@ const panel = (figures) => {
     const entries = Object.entries(METHOD_INFO);
     const group = (g) => entries.filter(([, info]) => info.group === g).map(methodOption).join('');
     return `
-  <h2 class="mb-4 text-lg font-medium text-fg">Laboratorio</h2>
+  <h2 class="mb-4 text-lg font-medium text-fg">${t.lab.panelTitle}</h2>
 
   <fieldset class="mb-5 space-y-2">
-    ${fieldTitle('Método')}
-    <p class="text-xs font-medium text-subtle">Calcula la CPU</p>
-    <div class="space-y-2" role="radiogroup" aria-label="Métodos que calcula la CPU">${group('CPU')}</div>
-    <p class="pt-2 text-xs font-medium text-subtle">Calcula la GPU</p>
-    <div class="space-y-2" role="radiogroup" aria-label="Métodos que calcula la GPU">${group('GPU')}</div>
+    ${fieldTitle(t.lab.method)}
+    <p class="text-xs font-medium text-subtle">${t.lab.cpuGroup}</p>
+    <div class="space-y-2" role="radiogroup" aria-label="${t.lab.cpuGroupLabel}">${group('CPU')}</div>
+    <p class="pt-2 text-xs font-medium text-subtle">${t.lab.gpuGroup}</p>
+    <div class="space-y-2" role="radiogroup" aria-label="${t.lab.gpuGroupLabel}">${group('GPU')}</div>
   </fieldset>
 
   <fieldset class="mb-5 space-y-3">
-    ${fieldTitle('Escena')}
-    ${select('count', 'Cantidad de figuras', COUNTS.map((n) => ({ value: n, text: n.toLocaleString('es-CO') })))}
-    ${select('figure', 'Figura', figures.map(({ id, name }) => ({ value: id, text: name })))}
+    ${fieldTitle(t.lab.sceneTitle)}
+    ${select('count', t.lab.count, COUNTS.map((n) => ({ value: n, text: formatNumber(n) })))}
+    ${select('figure', t.lab.figure, figures.map(({ id, name }) => ({ value: id, text: name })))}
     <label class="flex cursor-pointer items-start gap-3 bg-chip p-3">
       <input type="checkbox" data-input="recompute" class="mt-1 accent-[var(--fg)]" checked>
       <span>
-        <span class="block text-sm font-medium text-fg">Recalcular cada frame</span>
-        <span class="block text-xs text-subtle">Apágalo para medir <strong>solo el envío de datos</strong>: las
-        transformaciones se calculan una vez y se reenvían en cada frame, como si llegaran de un motor de física
-        o de la red. Ahí se nota el tamaño de cada representación.</span>
+        <span class="block text-sm font-medium text-fg">${t.lab.recompute}</span>
+        <span class="block text-xs text-subtle">${t.lab.recomputeHelp}</span>
       </span>
     </label>
   </fieldset>
 
   <fieldset class="mb-5">
-    ${fieldTitle('En vivo')}
+    ${fieldTitle(t.lab.live)}
     <div class="grid grid-cols-2 gap-2">
-      ${stat('fps', 'FPS')}
-      ${stat('frameMs', 'ms por frame')}
-      ${stat('cpuMs', 'ms de CPU (cálculo)')}
-      ${stat('bytes', 'Datos a la GPU / frame')}
+      ${stat('fps', t.lab.fps)}
+      ${stat('frameMs', t.lab.frameMs)}
+      ${stat('cpuMs', t.lab.cpuMs)}
+      ${stat('bytes', t.lab.bytes)}
     </div>
     <p class="mt-2 text-xs text-subtle">
-      <span data-stat="throughput">—</span> enviados a la GPU · <span data-stat="triangles">—</span> triángulos
+      ${fill(t.lab.throughput, { throughput: '<span data-stat="throughput">—</span>', triangles: '<span data-stat="triangles">—</span>' })}
     </p>
   </fieldset>
 
   <fieldset class="mb-5 space-y-3">
-    ${fieldTitle('Medición')}
-    ${select('rounds', 'Rondas (el orden de los métodos cambia en cada una)', ROUNDS.map((n) => ({ value: n, text: n === 1 ? '1 ronda' : `${n} rondas` })))}
+    ${fieldTitle(t.lab.measurement)}
+    ${select('rounds', t.lab.rounds, ROUNDS.map((n) => ({ value: n, text: n === 1 ? t.lab.oneRound : fill(t.lab.manyRounds, { n }) })))}
     <button type="button" data-action="measure"
-      class="button button-small w-full">
-      Medir todos los métodos
-    </button>
+      class="button button-small w-full">${t.lab.measureAll}</button>
     <p data-estimate class="text-xs text-subtle"></p>
     <p data-status class="min-h-5 text-xs text-subtle" role="status" aria-live="polite"></p>
   </fieldset>
 
   <fieldset class="text-xs text-subtle">
-    ${fieldTitle('Tu equipo')}
+    ${fieldTitle(t.lab.device)}
     <dl class="space-y-1">
-      <div><dt class="inline text-muted">GPU:</dt> <dd data-device="gpu" class="inline break-words"></dd></div>
-      <div><dt class="inline text-muted">Hilos de CPU:</dt> <dd data-device="cpu" class="inline"></dd></div>
-      <div><dt class="inline text-muted">Resolución del visor:</dt> <dd data-device="resolution" class="inline"></dd></div>
+      <div><dt class="inline text-muted">${t.lab.gpu}</dt> <dd data-device="gpu" class="inline break-words"></dd></div>
+      <div><dt class="inline text-muted">${t.lab.cpuThreads}</dt> <dd data-device="cpu" class="inline"></dd></div>
+      <div><dt class="inline text-muted">${t.lab.resolution}</dt> <dd data-device="resolution" class="inline"></dd></div>
     </dl>
   </fieldset>`;
 };
 
-export const EMPTY_RESULTS = '<tr><td colspan="9" class="py-6 text-center font-sans text-subtle">Aún no hay mediciones. Pulsa "Medir todos los métodos".</td></tr>';
+export const EMPTY_RESULTS = '<tr><td colspan="9" class="py-6 text-center font-sans text-subtle">${t.lab.empty}</td></tr>';
 
 const results = `
   <section aria-labelledby="results-title" class="mt-6 rounded-2xl bg-panel p-5">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 id="results-title" class="text-lg font-medium text-fg">Resultados</h2>
-        <p class="text-xs text-subtle">Con varias rondas se muestra el promedio ± la desviación estándar. En cada grupo se resalta el mejor.</p>
+        <h2 id="results-title" class="text-lg font-medium text-fg">${t.lab.results}</h2>
+        <p class="text-xs text-subtle">${t.lab.resultsHelp}</p>
       </div>
       <div class="flex flex-wrap gap-2 text-sm">
-        <button type="button" data-action="copy" class="button button-quiet button-small">Copiar CSV</button>
-        <button type="button" data-action="download" class="button button-quiet button-small">Descargar CSV</button>
-        <button type="button" data-action="clear" class="button button-quiet button-small">Borrar</button>
+        <button type="button" data-action="copy" class="button button-quiet button-small">${t.lab.copy}</button>
+        <button type="button" data-action="download" class="button button-quiet button-small">${t.lab.download}</button>
+        <button type="button" data-action="clear" class="button button-quiet button-small">${t.lab.clear}</button>
       </div>
     </div>
     <div class="overflow-x-auto">
       <table class="w-full min-w-[900px] text-left text-sm">
         <thead class="text-xs text-subtle">
           <tr class="border-b border-edge">
-            <th class="py-2 pr-3 font-medium">Método</th>
-            <th class="py-2 pr-3 font-medium">Modo</th>
-            <th class="py-2 pr-3 font-medium">Escena</th>
-            <th class="py-2 pr-3 text-right font-medium">FPS <span class="font-normal text-subtle">(mediana)</span></th>
-            <th class="py-2 pr-3 text-right font-medium">ms / frame</th>
-            <th class="py-2 pr-3 text-right font-medium">Peor frame (p95)</th>
-            <th class="py-2 pr-3 text-right font-medium">ms de CPU</th>
-            <th class="py-2 pr-3 text-right font-medium">Datos / frame</th>
-            <th class="py-2 text-right font-medium">Envío a la GPU</th>
+            <th class="py-2 pr-3 font-medium">${t.lab.columns.method}</th>
+            <th class="py-2 pr-3 font-medium">${t.lab.columns.mode}</th>
+            <th class="py-2 pr-3 font-medium">${t.lab.columns.scene}</th>
+            <th class="py-2 pr-3 text-right font-medium">${t.lab.columns.fps} <span class="font-normal text-subtle">${t.lab.columns.median}</span></th>
+            <th class="py-2 pr-3 text-right font-medium">${t.lab.columns.frameMs}</th>
+            <th class="py-2 pr-3 text-right font-medium">${t.lab.columns.p95}</th>
+            <th class="py-2 pr-3 text-right font-medium">${t.lab.columns.cpuMs}</th>
+            <th class="py-2 pr-3 text-right font-medium">${t.lab.columns.bytes}</th>
+            <th class="py-2 text-right font-medium">${t.lab.columns.throughput}</th>
           </tr>
         </thead>
         <tbody data-results class="tabular-nums text-fg">${EMPTY_RESULTS}</tbody>
@@ -162,34 +144,23 @@ const card = (title, body) => `
 
 const explanation = `
   <section class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-    ${card('Qué se compara', `Todos los métodos mueven las figuras exactamente igual, con el mismo material. Se comparan
-      cambiando una sola cosa a la vez: <strong class="text-fg">en la CPU</strong> matriz 4×4 (A), matriz 3×4 (E) y motor (B);
-      <strong class="text-fg">en la GPU</strong> matriz (D) y motor (C).`)}
-    ${card('Qué esperar', `Calcular en la GPU es mucho más rápido que en la CPU, sea con matrices o con motores. En la GPU,
-      motor y matriz cuestan casi lo mismo. La ventaja medible del motor es su <strong class="text-fg">tamaño</strong>: se
-      nota cuando el cuello de botella es mover datos.`)}
-    ${card('Solo transferencia', `Con "Recalcular cada frame" apagado, la CPU no calcula: solo reenvía los datos. Si mover
-      datos es lo que limita, el orden esperado es B (32 B) más rápido que E (48 B), y E más rápido que A (64 B). C y D sirven
-      de referencia: es lo que cuesta solo dibujar. Para que dibujar pese poco, usa icosaedros y muchas figuras.`)}
-    ${card('Cómo medir bien', `Ventana visible y sin mover la cámara. Usa 3 o 5 rondas: el orden de los métodos cambia en
-      cada una y se promedia, para que el calentamiento del equipo no favorezca a nadie. En portátiles, con el cargador
-      conectado. Los FPS no pasan de la frecuencia de la pantalla: si todos llegan al tope, sube la cantidad.`)}
+    ${t.lab.cards.map(({ title, body }) => card(title, body)).join('')}
   </section>`;
 
 /** @param {{ id: string, name: string }[]} figures Figuras disponibles. */
 export const labPage = (figures) => `
   <main id="main" class="frame pb-12">
     <div class="py-4">
-      <h1 class="text-3xl leading-tight text-fg md:text-4xl">Laboratorio de rendimiento</h1>
-      <p class="text-sm text-subtle">Matrices contra motores PGA con miles de figuras moviéndose a la vez. Prueba hasta donde llega tu equipo.</p>
+      <h1 class="text-3xl leading-tight text-fg md:text-4xl">${t.lab.title}</h1>
+      <p class="text-sm text-subtle">${t.lab.intro}</p>
     </div>
-    <section aria-label="Escena del laboratorio" class="flex flex-col gap-4 lg:flex-row">
+    <section aria-label="${t.lab.scene}" class="flex flex-col gap-4 lg:flex-row">
       <div id="lab-canvas" class="relative min-w-0 flex-1 h-[60vh] min-h-[400px] ${VIEWER_HEIGHT} overflow-hidden rounded-2xl bg-viewer">
         <div class="pointer-events-none absolute left-3 top-3 bg-page px-3 py-2 tabular-nums text-xs text-fg">
           <span data-overlay="method"></span> · <span data-overlay="mode"></span> · <span data-stat="fps">—</span> FPS
         </div>
       </div>
-      <aside id="lab-panel" aria-label="Controles del laboratorio"
+      <aside id="lab-panel" aria-label="${t.lab.panel}"
         class="shrink-0 overflow-y-auto rounded-2xl bg-panel p-5 text-muted lg:w-96 ${VIEWER_HEIGHT}">
         ${panel(figures)}
       </aside>

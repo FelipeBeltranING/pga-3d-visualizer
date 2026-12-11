@@ -5,6 +5,7 @@
 // El contenido viene de archivos del propio repositorio, no de los usuarios.
 import { Marked } from 'marked';
 import { onThemeChange } from './theme.js';
+import { t } from '../../i18n/index.js';
 
 const slug = (text) => text
     .toLowerCase()
@@ -39,15 +40,16 @@ export const renderMarkdown = (markdown, { idPrefix = '', headingOffset = 0, lin
             code({ text, lang }) {
                 if (lang === 'mermaid') {
                     return `<figure class="mermaid-diagram" data-source="${escapeAttr(text)}">
-                        <p class="text-sm text-subtle">Dibujando el diagrama…</p></figure>\n`;
+                        <p class="text-sm text-subtle">${t.docs.drawing}</p></figure>\n`;
                 }
                 return false; // el resto de bloques de código, como siempre
             },
             // Las capturas viven en public/capturas/. El README las enlaza como
-            // "../public/capturas/x.jpg" (ruta que entiende GitHub desde docs/), y el sitio las sirve
-            // en BASE_URL + "capturas/x.jpg".
+            // "../public/capturas/x.jpg" desde docs/ o "../../public/capturas/en/x.jpg" desde
+            // docs/en/ (rutas que entiende GitHub), y el sitio las sirve en BASE_URL + "capturas/...".
             image({ href, title, text }) {
-                const src = href.startsWith('../public/') ? `${PUBLIC_BASE}${href.slice('../public/'.length)}` : href;
+                const local = href.match(/^(?:\.\.\/)+public\/(.*)$/);
+                const src = local ? `${PUBLIC_BASE}${local[1]}` : href;
                 return `<img src="${escapeAttr(src)}" alt="${escapeAttr(text)}"${title ? ` title="${escapeAttr(title)}"` : ''} loading="lazy">`;
             },
             link({ href: original, title, tokens }) {
@@ -89,7 +91,7 @@ const drawDiagrams = async (root, theme) => {
             figure.innerHTML = svg;
             figure.querySelector('svg')?.setAttribute('role', 'img');
         } catch (error) {
-            figure.innerHTML = '<p class="text-sm text-traslador">No se pudo dibujar este diagrama.</p>';
+            figure.innerHTML = `<p class="text-sm text-traslador">${t.docs.failed}</p>`;
             console.error('Error en un diagrama Mermaid:', error);
         }
     }

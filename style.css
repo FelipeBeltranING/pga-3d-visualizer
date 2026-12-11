@@ -113,6 +113,11 @@
 }
 
 @layer base {
+  /* Lo resaltado dentro de un texto va en la tinta completa (los textos de src/i18n/ usan <strong> sin clases) */
+  strong {
+    color: var(--fg);
+  }
+
   body {
     background-color: var(--page);
     color: var(--muted);

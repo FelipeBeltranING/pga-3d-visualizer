@@ -7,11 +7,15 @@ import {
     createCylinder, upperBoneMotion, skinWithMatrices, skinWithMotors,
     meshVolume, middleRingRadius, volumeCurve,
 } from '../core/experiments/skinning.js';
+import { t, fill, formatNumber } from '../i18n/index.js';
+
+const T = t.experiments.twist;
+const D = t.experiments.drift;
 
 const ANIMATION_DEG_PER_SECOND = 40;
 
 const percent = (v) => `${(v * 100).toFixed(1)} %`;
-const degrees = (v) => (v === 0 ? '0° exacto' : v < 0.01 ? `${v.toExponential(1)}°` : `${v.toFixed(2)}°`);
+const degrees = (v) => (v === 0 ? D.exact : v < 0.01 ? `${v.toExponential(1)}°` : `${v.toFixed(2)}°`);
 /** Error relativo como porcentaje, legible tanto para 0.003 % como para 1083 %. */
 const relative = (v) => {
     const pct = v * 100;
@@ -56,9 +60,9 @@ export class ExperimentsController {
         this.twistScene = new TwistScene(this.twistManager.scene, this.cylinder);
 
         this.volumeChart = createLineChart(this.$('[data-chart="volume"]'), {
-            title: 'Volumen conservado según el ángulo de torsión, con matrices y con motores PGA',
-            xLabel: 'Torsión (grados)',
-            yLabel: 'Volumen',
+            title: T.chartLabel,
+            xLabel: T.xLabel,
+            yLabel: T.yLabel,
             yDomain: [0.6, 1.05],
             xFormat: (v) => `${v}°`,
             yFormat: (v) => `${Math.round(v * 100)} %`,
@@ -107,8 +111,8 @@ export class ExperimentsController {
         const curve = volumeCurve(this.cylinder, { bendDeg, step: 5 });
         this.volumeChart.update({
             series: [
-                { label: 'Matrices (mezcla lineal)', short: 'Matrices', colorVar: '--series-matrix', values: curve.map((c) => ({ x: c.twist, y: c.matrices })) },
-                { label: 'Motores PGA', short: 'PGA', colorVar: '--series-pga', values: curve.map((c) => ({ x: c.twist, y: c.motors })) },
+                { label: T.seriesMatrices, short: T.seriesMatricesShort, colorVar: '--series-matrix', values: curve.map((c) => ({ x: c.twist, y: c.matrices })) },
+                { label: T.seriesMotors, short: T.seriesMotorsShort, colorVar: '--series-pga', values: curve.map((c) => ({ x: c.twist, y: c.motors })) },
             ],
         });
     }
@@ -124,17 +128,17 @@ export class ExperimentsController {
         this.driftScene = new DriftScene(this.driftManager.scene);
 
         this.shearChart = createLineChart(this.$('[data-chart="shear"]'), {
-            title: 'Cizalla acumulada según la cantidad de rotaciones compuestas',
-            xLabel: 'Rotaciones compuestas',
-            yLabel: 'Cizalla (grados)',
+            title: D.shearChart,
+            xLabel: D.xLabel,
+            yLabel: D.shearY,
             xLog: true,
             xFormat: compact,
             yFormat: (v) => (v === 0 ? '0' : v < 0.01 ? v.toExponential(0) : `${+v.toFixed(2)}`),
         });
         this.orientationChart = createLineChart(this.$('[data-chart="orientation"]'), {
-            title: 'Error de orientación según la cantidad de rotaciones compuestas',
-            xLabel: 'Rotaciones compuestas',
-            yLabel: 'Error (grados)',
+            title: D.orientationChart,
+            xLabel: D.xLabel,
+            yLabel: D.orientationY,
             xLog: true,
             yLog: true,
             xFormat: compact,
@@ -157,13 +161,13 @@ export class ExperimentsController {
         const bits = Number(this.$('[data-input="precision"]').value);
         const steps = Number(this.$('[data-input="steps"]').value);
         this.$('[data-action="simulate"]').disabled = true;
-        this.$('[data-drift-status]').textContent = 'Simulando…';
+        this.$('[data-drift-status]').textContent = D.simulating;
         this.worker.postMessage({ type: 'simulate', options: { bits, steps } });
     }
 
     #onWorkerMessage(data) {
         if (data.type === 'progress') {
-            this.$('[data-drift-status]').textContent = `Simulando… ${Math.round(data.fraction * 100)} %`;
+            this.$('[data-drift-status]').textContent = fill(D.simulatingPercent, { percent: Math.round(data.fraction * 100) });
         } else if (data.type === 'simulated') {
             const { series, matrix, rotor } = data.result;
             const last = series.at(-1);
@@ -178,23 +182,23 @@ export class ExperimentsController {
             });
             this.shearChart.update({
                 series: [
-                    line('Matriz 3×3', 'Matriz', '--series-matrix', 'matrixShearDeg'),
-                    line('Rotor PGA (siempre 0)', 'Rotor', '--series-pga', 'rotorShearDeg'),
+                    line(D.seriesMatrix, D.seriesMatrixShort, '--series-matrix', 'matrixShearDeg'),
+                    line(D.seriesRotorZero, D.seriesRotorShort, '--series-pga', 'rotorShearDeg'),
                 ],
             });
             this.orientationChart.update({
                 series: [
-                    line('Matriz 3×3', 'Matriz', '--series-matrix', 'matrixOrientationDeg'),
-                    line('Rotor PGA', 'Rotor', '--series-pga', 'rotorOrientationDeg'),
+                    line(D.seriesMatrix, D.seriesMatrixShort, '--series-matrix', 'matrixOrientationDeg'),
+                    line(D.seriesRotor, D.seriesRotorShort, '--series-pga', 'rotorOrientationDeg'),
                 ],
             });
             this.$('[data-action="simulate"]').disabled = false;
-            this.$('[data-drift-status]').textContent = `Listo: ${last.step.toLocaleString('es-CO')} rotaciones compuestas.`;
+            this.$('[data-drift-status]').textContent = fill(D.done, { steps: formatNumber(last.step) });
         } else if (data.type === 'cost') {
             const { matrixMs, rotorMs } = data.result;
             this.#setTile('cost-matrix', matrixMs.toFixed(0));
             this.#setTile('cost-pga', rotorMs.toFixed(0));
-            this.#setTile('cost-ratio', `${(matrixMs / rotorMs).toFixed(1)}× más rápido`);
+            this.#setTile('cost-ratio', fill(D.faster, { ratio: (matrixMs / rotorMs).toFixed(1) }));
             this.$('[data-action="cost"]').disabled = false;
         }
     }

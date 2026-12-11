@@ -58,9 +58,9 @@ const VERTEX_CODE = {
 };
 
 export const FIGURES = Object.freeze({
-    icosahedron: { name: 'Icosaedro', make: () => new THREE.IcosahedronGeometry(0.45) },
-    sphere: { name: 'Esfera', make: () => new THREE.SphereGeometry(0.45, 12, 8) },
-    knot: { name: 'Nudo', make: () => new THREE.TorusKnotGeometry(0.3, 0.1, 64, 8) },
+    icosahedron: { make: () => new THREE.IcosahedronGeometry(0.45) },
+    sphere: { make: () => new THREE.SphereGeometry(0.45, 12, 8) },
+    knot: { make: () => new THREE.TorusKnotGeometry(0.3, 0.1, 64, 8) },
 });
 
 const BOB = { amplitude: 0.3, frequency: 1.3 }; // oscilación vertical

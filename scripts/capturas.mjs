@@ -5,7 +5,11 @@
 // la captura en public/capturas/. Así el README y la página de Documentación usan las mismas
 // imágenes, y se pueden regenerar cuando cambie el sitio.
 //
+// Hay una serie por idioma: public/capturas/ (español, la del README de docs/), public/capturas/en/
+// y public/capturas/pt/ (las de docs/en/ y docs/pt/).
+//
 //   npm run capturas                                   # desde el sitio en GitHub Pages
+//   IDIOMAS=en,pt npm run capturas                     # solo esos idiomas
 //   SITIO=http://localhost:4173/ npm run capturas      # desde `npm run preview`
 //   CHROME="C:\ruta\a\chrome.exe" npm run capturas     # si Chrome no está en la ruta habitual
 import { spawn } from 'node:child_process';
@@ -13,6 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LANGUAGES } from '../src/i18n/languages.js';
 
 const SITIO = process.env.SITIO
     ?? 'https://felipebeltraning.github.io/pga-3d-visualizer/';
@@ -151,20 +156,25 @@ async function main() {
 
         // SOLO=visualizador.jpg,inicio.jpg repite solo esas capturas
         const solo = process.env.SOLO?.split(',');
-        for (const c of CAPTURAS.filter((x) => !solo || solo.includes(x.archivo))) {
-            // El tema se guarda en localStorage antes de abrir la página
-            await ir(cdp, SITIO, 500);
-            await evaluar(cdp, `localStorage.setItem('pga-theme', '${c.tema}')`);
-            await ir(cdp, SITIO + c.pagina, c.espera);
-            for (const paso of c.preparar ?? []) {
-                const r = await evaluar(cdp, paso);
-                if (typeof r === 'string' && r.startsWith('falta')) console.warn(`  ${c.archivo}: ${r}`);
-                await esperar(150);
+        const idiomas = process.env.IDIOMAS?.split(',');
+        for (const idioma of LANGUAGES.filter((l) => !idiomas || idiomas.includes(l.code))) {
+            const carpeta = idioma.code === 'es' ? '' : `${idioma.code}/`;
+            mkdirSync(join(OUT, carpeta), { recursive: true });
+            for (const c of CAPTURAS.filter((x) => !solo || solo.includes(x.archivo))) {
+                // El tema se guarda en localStorage antes de abrir la página
+                await ir(cdp, SITIO, 500);
+                await evaluar(cdp, `localStorage.setItem('pga-theme', '${c.tema}')`);
+                await ir(cdp, SITIO + idioma.dir + c.pagina, c.espera);
+                for (const paso of c.preparar ?? []) {
+                    const r = await evaluar(cdp, paso);
+                    if (typeof r === 'string' && r.startsWith('falta')) console.warn(`  ${c.archivo}: ${r}`);
+                    await esperar(150);
+                }
+                if (c.despues) await esperar(c.despues);
+                const { data } = await cdp.enviar('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
+                writeFileSync(join(OUT, carpeta, c.archivo), Buffer.from(data, 'base64'));
+                console.log(`  public/capturas/${carpeta}${c.archivo}`);
             }
-            if (c.despues) await esperar(c.despues);
-            const { data } = await cdp.enviar('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
-            writeFileSync(join(OUT, c.archivo), Buffer.from(data, 'base64'));
-            console.log(`  public/capturas/${c.archivo}`);
         }
         cdp.cerrar();
     } finally {
