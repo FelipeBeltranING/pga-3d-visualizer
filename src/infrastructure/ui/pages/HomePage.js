@@ -134,7 +134,7 @@ const callToAction = `
 const brandIcon = (name, size = 'h-6 w-6') => `
   <svg viewBox="0 0 24 24" class="${size}" fill="currentColor" aria-hidden="true"><path d="${BRAND_PATHS[name]}"/></svg>`;
 
-// Ganja.js no tiene logo: se usa el símbolo del motor (gira y avanza a la vez)
+// chasles no tiene logo: se usa el símbolo del motor (gira y avanza a la vez)
 const motorIcon = (size) => `
   <svg viewBox="0 0 24 24" class="${size}" fill="none" stroke="currentColor" stroke-width="2"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
