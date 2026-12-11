@@ -6,32 +6,28 @@ import { BRAND_PATHS } from '../brandIcons.js';
 
 const BASE = import.meta.env.BASE_URL;
 
-const sectionTitle = (eyebrow, title, text = '') => `
-  <div class="mx-auto max-w-3xl space-y-3 text-center">
-    <p class="text-xs font-semibold uppercase tracking-[0.25em] text-rotor">${eyebrow}</p>
-    <h2 class="text-3xl font-bold text-fg md:text-4xl">${title}</h2>
-    ${text ? `<p class="text-lg text-muted">${text}</p>` : ''}
+const sectionTitle = (title, text = '') => `
+  <div class="max-w-4xl space-y-6">
+    <h2 class="text-head text-fg">${title}</h2>
+    ${text ? `<p class="max-w-2xl text-lead text-muted">${text}</p>` : ''}
   </div>`;
 
 // ---------- Portada ----------
 
 const hero = `
-  <section class="mx-auto flex min-h-[calc(100vh-var(--header-h))] w-full max-w-5xl flex-col items-center justify-center gap-8 px-4 py-16 text-center">
+  <section class="frame flex min-h-[calc(100svh-var(--header-h))] flex-col items-center justify-center gap-10 py-16 text-center">
     <div class="[&>svg]:h-20 [&>svg]:w-20">${LOGO}</div>
-    <div class="space-y-4">
-      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-rotor">Álgebra Geométrica Proyectiva · Cl(3,0,1)</p>
-      <h1 class="text-4xl font-bold text-fg md:text-6xl">3D Geometric Visualizer</h1>
-      <p class="mx-auto max-w-2xl text-lg text-muted">
-        Rotación y traslación de figuras 3D con motores PGA: ocho números que la CPU calcula
-        y la GPU aplica a cada vértice.
+    <div class="space-y-8">
+      <h1 class="mx-auto max-w-[12ch] text-display text-fg [text-wrap:balance]">3D Geometric Visualizer</h1>
+      <p class="mx-auto max-w-2xl text-lg text-muted md:text-2xl md:leading-snug">
+        Rotación y traslación de figuras 3D con álgebra geométrica proyectiva, Cl(3,0,1): un motor de ocho números
+        que la CPU calcula y la GPU aplica a cada vértice.
       </p>
     </div>
     <div class="flex justify-center">${FORMULAS}</div>
     <div class="flex flex-wrap justify-center gap-3">
-      <a href="${BASE}visualizer.html"
-        class="rounded-xl bg-rotor px-6 py-3 font-semibold text-page transition-opacity hover:opacity-90">Abrir el visualizador</a>
-      <a href="#historia"
-        class="rounded-xl border border-edge px-6 py-3 font-semibold text-fg transition-colors hover:bg-chip">Ver cómo funciona ↓</a>
+      <a href="${BASE}visualizer.html" class="button">Abrir el visualizador</a>
+      <a href="#historia" class="button button-quiet">Ver cómo funciona ↓</a>
     </div>
   </section>`;
 
@@ -44,14 +40,14 @@ const AUDIENCES = [
 ];
 
 const about = `
-  <section id="sobre" class="mx-auto w-full max-w-5xl space-y-10 px-4 py-24">
-    ${sectionTitle('Sobre el proyecto', 'Una sola fórmula para mover cualquier cosa',
+  <section id="sobre" class="frame space-y-14 py-24 md:py-40">
+    ${sectionTitle('Una sola fórmula para mover cualquier cosa',
         'Muestra cómo la PGA describe rotaciones y traslaciones en 3D con un solo objeto, el motor, y cómo se aplica en la GPU.')}
-    <ul class="grid gap-4 md:grid-cols-3">
+    <ul class="grid gap-10 md:grid-cols-3 md:gap-6">
       ${AUDIENCES.map(({ title, text }) => `
-        <li class="rounded-2xl border border-edge bg-panel p-5">
-          <h3 class="mb-2 font-semibold text-fg">${title}</h3>
-          <p class="text-sm text-muted">${text}</p>
+        <li class="space-y-3">
+          <h3 class="text-2xl text-fg">${title}</h3>
+          <p class="max-w-[38ch] text-muted">${text}</p>
         </li>`).join('')}
     </ul>
   </section>`;
@@ -76,9 +72,9 @@ const MOTOR_BLADES = [
 const liveReadout = (key) => {
     if (key === 'motor8') {
         return `
-          <div class="grid grid-cols-4 gap-2 font-mono text-xs" aria-label="Los 8 coeficientes del motor">
+          <div class="grid grid-cols-4 gap-1 tabular-nums text-xs" aria-label="Los 8 coeficientes del motor">
             ${MOTOR_BLADES.map(([blade, color], i) => `
-              <div class="rounded-lg border border-edge bg-chip p-2 text-center">
+              <div class="bg-page p-2 text-center">
                 <div class="${color}">${blade}</div>
                 <div data-motor-index="${i}" class="text-fg">0.000</div>
               </div>`).join('')}
@@ -91,11 +87,11 @@ const liveReadout = (key) => {
 const storyStep = (step, index, total) => `
   <!-- Cada paso es alto (su scroll es la animación) y su tarjeta queda fija mientras dura -->
   <li class="story-step min-h-[110vh] pb-[10vh]">
-    <article data-card class="sticky top-[calc(var(--header-h)+45vh+0.75rem)] w-full space-y-4 rounded-2xl border border-edge bg-panel/90 p-6 backdrop-blur-sm lg:top-[calc(var(--header-h)+15vh)]">
-      <p class="font-mono text-xs text-subtle">${index + 1} / ${total}</p>
-      <h3 class="text-2xl font-bold text-fg">${step.title}</h3>
+    <article data-card class="sticky top-[calc(var(--header-h)+45vh+0.75rem)] w-full space-y-4 bg-panel p-6 md:p-8 lg:top-[calc(var(--header-h)+15vh)]">
+      <p class="tabular-nums text-sm text-subtle">${index + 1} de ${total}</p>
+      <h3 class="text-3xl leading-tight text-fg">${step.title}</h3>
       <div class="space-y-3 text-muted">${step.body}</div>
-      <div class="space-y-1 rounded-xl border border-edge bg-chip p-3 font-mono text-xs" aria-live="off">
+      <div class="space-y-1 bg-chip p-3 tabular-nums text-sm" aria-live="off">
         ${step.live.map(liveReadout).join('')}
       </div>
     </article>
@@ -104,12 +100,12 @@ const storyStep = (step, index, total) => `
 /** @param {{ title: string, body: string, live: string[] }[]} steps */
 const story = (steps) => `
   <section id="historia" class="w-full py-16">
-    ${sectionTitle('Paso a paso', 'Cómo se mueve una figura con PGA', 'Baja despacio: cada paso anima la escena.')}
-    <div class="mx-auto mt-12 grid w-full max-w-[1500px] gap-x-10 px-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div class="frame">${sectionTitle('Cómo se mueve una figura con PGA', 'Baja despacio: cada paso anima la escena.')}</div>
+    <div class="frame mt-12 grid gap-x-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <!-- Escena fija mientras se recorren los pasos. En celular queda arriba y las tarjetas pasan por debajo -->
       <div class="sticky top-[var(--header-h)] z-10 h-[45vh] bg-page py-3 lg:z-0 lg:h-[calc(100vh-var(--header-h))] lg:bg-transparent lg:py-6">
         <div id="story-canvas" role="img" aria-label="Escena 3D que acompaña la explicación"
-          class="relative h-full overflow-hidden rounded-2xl border border-edge bg-viewer"></div>
+          class="relative h-full overflow-hidden bg-stage"></div>
       </div>
       <ol class="relative">
         ${steps.map((step, i) => storyStep(step, i, steps.length)).join('')}
@@ -118,14 +114,12 @@ const story = (steps) => `
   </section>`;
 
 const callToAction = `
-  <section class="mx-auto w-full max-w-3xl space-y-8 px-4 py-24 text-center">
-    ${sectionTitle('Ahora tú', 'Mueve tus propias figuras',
+  <section class="frame grid items-end gap-10 py-24 md:py-40 lg:grid-cols-[minmax(0,1fr)_auto]">
+    ${sectionTitle('Mueve tus propias figuras',
         'Elige figura, color, recta de rotación y traslación, y mira los valores de R, T y M en vivo.')}
-    <div class="flex flex-wrap justify-center gap-3">
-      <a href="${BASE}visualizer.html"
-        class="rounded-xl bg-rotor px-6 py-3 font-semibold text-page transition-opacity hover:opacity-90">Abrir el visualizador</a>
-      <a href="${BASE}laboratorio.html"
-        class="rounded-xl border border-edge px-6 py-3 font-semibold text-fg transition-colors hover:bg-chip">Medir el rendimiento</a>
+    <div class="flex flex-wrap gap-3">
+      <a href="${BASE}visualizer.html" class="button">Abrir el visualizador</a>
+      <a href="${BASE}laboratorio.html" class="button button-quiet">Medir el rendimiento</a>
     </div>
   </section>`;
 
@@ -175,23 +169,22 @@ const BEHIND = [
     { name: 'Mermaid', icon: 'mermaid', colors: ['#d6245a', '#ff6b93'], role: 'Diagramas de arquitectura', url: 'https://mermaid.js.org' },
 ];
 
-const pipelineStep = (tool, i) => `
-  <li class="group relative flex items-center gap-6 lg:flex-col lg:gap-5 lg:text-center">
+const pipelineStep = (tool) => `
+  <li class="group relative flex items-center gap-6 sm:flex-col sm:items-start sm:gap-5">
     <a href="${tool.url}" target="_blank" rel="noopener noreferrer" aria-label="${tool.name} (sitio oficial)"
-      class="brand brand-tile relative z-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-edge transition-transform duration-300 group-hover:-translate-y-1.5"
+      class="brand brand-tile relative z-10 flex h-20 w-20 shrink-0 items-center justify-center group-hover:-translate-y-1.5"
       ${brandStyle(...tool.colors)}>${tool.icon}</a>
     <div class="space-y-1.5">
-      <p class="font-mono text-xs text-subtle">0${i + 1}</p>
-      <h3 class="text-2xl font-bold tracking-tight text-fg">${tool.name}</h3>
+      <h3 class="text-2xl text-fg">${tool.name}</h3>
       <p class="text-muted">${tool.does}</p>
-      <p class="font-mono text-xs text-subtle">${tool.tag}</p>
+      <p class="text-sm text-subtle">${tool.tag}</p>
     </div>
   </li>`;
 
 const behindItem = (tool) => `
   <li>
     <a href="${tool.url}" target="_blank" rel="noopener noreferrer" title="${tool.role}"
-      class="group flex items-center gap-2.5 rounded-full border border-edge bg-panel py-2 pl-3 pr-4 text-sm font-semibold text-fg transition-colors hover:border-fg/30">
+      class="group flex items-center gap-2.5 bg-panel py-2.5 pl-3 pr-4 text-sm font-medium text-fg transition-colors hover:bg-chip">
       <span class="brand" ${brandStyle(...tool.colors)}>${brandIcon(tool.icon, 'h-5 w-5')}</span>
       ${tool.name}
       <span class="text-subtle transition-colors group-hover:text-fg">${externalIcon}</span>
@@ -199,39 +192,39 @@ const behindItem = (tool) => `
   </li>`;
 
 const tools = `
-  <section id="tecnologias" class="mx-auto w-full max-w-6xl px-4 py-24">
-    ${sectionTitle('Tecnologías', 'Del modelo a la pantalla',
+  <section id="tecnologias" class="frame py-24 md:py-40">
+    ${sectionTitle('Del modelo a la pantalla',
         'Cuatro herramientas, cuatro pasos: así llega una figura a moverse en tu navegador.')}
-    <ol class="relative mx-auto mt-16 grid max-w-md gap-12 lg:max-w-none lg:grid-cols-4 lg:gap-6">
-      <!-- Riel que une los pasos; el pulso recorre el camino de la figura -->
-      <li aria-hidden="true" class="pointer-events-none absolute bottom-10 left-10 top-10 w-px bg-edge lg:bottom-auto lg:left-[12.5%] lg:right-[12.5%] lg:h-px lg:w-auto">
-        <span class="pipeline-pulse"></span>
-      </li>
+    <ol class="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
       ${PIPELINE.map(pipelineStep).join('')}
     </ol>
-    <div class="mt-20 space-y-5 text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-subtle">Detrás de escena</p>
-      <ul class="flex flex-wrap justify-center gap-3">${BEHIND.map(behindItem).join('')}</ul>
+    <div class="mt-24 space-y-6">
+      <h3 class="text-2xl text-fg">Detrás de escena</h3>
+      <ul class="flex flex-wrap gap-3">${BEHIND.map(behindItem).join('')}</ul>
     </div>
   </section>`;
 
 // ---------- Proyecto hermano: la librería chasles ----------
 
 const library = `
-  <section id="libreria" class="mx-auto w-full max-w-3xl px-4 pb-16">
-    <div class="space-y-5 rounded-3xl border border-edge bg-panel px-8 py-10 text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.25em] text-rotor">Proyecto hermano</p>
-      <h2 class="text-3xl font-bold text-fg">Usa la PGA en tus proyectos: <span class="font-mono">chasles</span></h2>
-      <p class="text-lg text-muted">
-        La librería que nació de este visualizador, y que hoy lo mueve. Motores, puntos, rectas y planos
-        en TypeScript, shaders GLSL y WGSL y un adaptador para Three.js, sin dependencias.
-      </p>
-      <p class="font-mono text-sm text-subtle">npm install chasles</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href="https://github.com/FelipeBeltranING/chasles" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 rounded-xl bg-rotor px-6 py-3 font-semibold text-page transition-opacity hover:opacity-90">Ver en GitHub ${externalIcon}</a>
-        <a href="https://www.npmjs.com/package/chasles" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 rounded-xl border border-edge px-6 py-3 font-semibold text-fg transition-colors hover:bg-chip">Ver en npm ${externalIcon}</a>
+  <section id="libreria" class="frame pb-24 md:pb-40">
+    <!-- Un campo del acento de chasles: el proyecto hermano con su propio color -->
+    <div class="grid gap-10 bg-accent px-6 py-14 text-accent-ink md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-end md:px-14 md:py-20">
+      <div class="space-y-6">
+        <h2 class="text-head">Usa la PGA con chasles</h2>
+        <p class="max-w-[46ch] text-lg">
+          La librería que nació de este visualizador, y que hoy lo mueve. Motores, puntos, rectas y planos
+          en TypeScript, shaders GLSL y WGSL y un adaptador para Three.js, sin dependencias.
+        </p>
+      </div>
+      <div class="space-y-6">
+        <pre class="overflow-x-auto bg-[#232323] px-5 py-4 text-[#f3f3f3]"><code>npm install chasles</code></pre>
+        <div class="flex flex-wrap gap-3">
+          <a href="https://github.com/FelipeBeltranING/chasles" target="_blank" rel="noopener noreferrer"
+            class="button bg-[#232323] text-[#f3f3f3]">Ver en GitHub ${externalIcon}</a>
+          <a href="https://www.npmjs.com/package/chasles" target="_blank" rel="noopener noreferrer"
+            class="button bg-[#ffffff] text-[#232323]">Ver en npm ${externalIcon}</a>
+        </div>
       </div>
     </div>
   </section>`;
@@ -239,13 +232,10 @@ const library = `
 const DEVELOPERS = ['Martin Pineda', 'David Beltrán'];
 
 const developers = `
-  <section id="desarrolladores" class="mx-auto w-full max-w-3xl space-y-10 px-4 pb-24 pt-8">
-    ${sectionTitle('Equipo', 'Desarrolladores')}
-    <ul class="flex flex-wrap justify-center gap-4">
-      ${DEVELOPERS.map((name) => `
-        <li class="rounded-2xl border border-edge bg-panel px-8 py-5 text-center">
-          <p class="font-semibold text-fg">${name}</p>
-        </li>`).join('')}
+  <section id="desarrolladores" class="frame pb-24 md:pb-32">
+    <h2 class="text-head text-fg">Desarrolladores</h2>
+    <ul class="mt-10 grid gap-x-6 gap-y-2 md:grid-cols-2">
+      ${DEVELOPERS.map((name) => `<li class="text-lead text-fg">${name}</li>`).join('')}
     </ul>
   </section>`;
 

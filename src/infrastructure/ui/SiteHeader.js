@@ -30,11 +30,11 @@ const MOON = `<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="curre
 const navItem = ({ id, label, href, ready = true }, active) => {
     if (!ready) {
         return `<span class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-subtle" title="Próximamente">
-            ${label}<span class="rounded bg-chip px-1.5 py-0.5 text-[10px] uppercase tracking-wide">Pronto</span></span>`;
+            ${label}<span class="bg-chip px-1.5 py-0.5 text-xs">Pronto</span></span>`;
     }
     const current = id === active;
     return `<a href="${href}" ${current ? 'aria-current="page"' : ''}
-        class="rounded-lg px-3 py-2 transition-colors ${current ? 'bg-chip font-semibold text-fg' : 'text-muted hover:bg-chip hover:text-fg'}">${label}</a>`;
+        class="nav-link ${current ? 'font-medium' : 'text-subtle hover:text-fg'}">${label}</a>`;
 };
 
 /**
@@ -42,20 +42,19 @@ const navItem = ({ id, label, href, ready = true }, active) => {
  * @param {'home' | 'visualizer' | 'lab' | 'experiments' | 'docs'} active Página actual.
  */
 export const siteHeader = (active) => `
-  <header class="sticky top-0 z-40 border-b border-edge bg-page/80 backdrop-blur-md">
+  <header class="sticky top-0 z-40 bg-page">
+    <!-- La rosca de chasles, en movimiento, como banda de arriba -->
+    <div class="thread" aria-hidden="true"><div class="thread-bars">${'<span></span>'.repeat(90)}</div></div>
     <!-- Celular: logo y tema arriba, navegación abajo en una fila deslizable. Escritorio: todo en una fila -->
-    <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+    <div class="frame flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
       <a href="${BASE}" class="flex items-center gap-3" aria-label="Inicio: 3D Geometric Visualizer">
         ${LOGO}
-        <span class="leading-tight">
-          <span class="block text-[11px] font-semibold uppercase tracking-[0.2em] text-rotor">PGA · Cl(3,0,1)</span>
-          <span class="block text-lg font-bold text-fg">3D Geometric Visualizer</span>
-        </span>
+        <span class="text-xl font-medium leading-none tracking-[-0.04em] text-fg">3D Geometric Visualizer</span>
       </a>
       <button type="button" data-theme-toggle
-        class="rounded-lg border border-edge p-2 text-fg transition-colors hover:bg-chip md:order-last"></button>
+        class="bg-panel p-2 text-fg transition-colors hover:bg-chip md:order-last"></button>
       <nav aria-label="Principal"
-        class="order-last -mx-1 flex w-full flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap text-sm md:order-none md:mx-0 md:ml-auto md:w-auto">
+        class="order-last flex w-full flex-nowrap items-center gap-6 overflow-x-auto whitespace-nowrap md:order-none md:ml-auto md:w-auto">
         ${PAGES.map((p) => navItem(p, active)).join('')}
       </nav>
     </div>

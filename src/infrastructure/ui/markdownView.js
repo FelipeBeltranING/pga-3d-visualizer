@@ -77,7 +77,7 @@ const drawDiagrams = async (root, theme) => {
         startOnLoad: false,
         securityLevel: 'strict',
         theme: theme === 'dark' ? 'dark' : 'default',
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
         // Tamaño natural (con scroll horizontal si no cabe): achicarlos deja el texto ilegible
         flowchart: { useMaxWidth: false, wrappingWidth: 360 },
         sequence: { useMaxWidth: false, width: 130, actorMargin: 40 },
